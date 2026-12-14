@@ -213,6 +213,7 @@ def test_existing_shared_distro_without_metadata_is_not_adopted(runtime, monkeyp
 
 
 def test_wsl_listing_errors_do_not_look_like_missing_installations(runtime, monkeypatch):
+    monkeypatch.setattr(linux, "_wsl_missing", lambda: False)
     monkeypatch.setattr(linux, "wsl", lambda *a, **k: result(1, err="WSL unavailable"))
     with pytest.raises(RuntimeError, match="WSL unavailable"):
         linux.registered()
@@ -286,3 +287,21 @@ def test_retirement_failure_keeps_export_for_retry(runtime, monkeypatch):
     with pytest.raises(RuntimeError, match="in use"):
         linux._retire_legacy("example", lambda *a: None)
     assert backup.exists()
+
+
+def test_placeholder_wsl_without_the_package_asks_for_installation(monkeypatch, tmp_path, capsys):
+    """Windows' own wsl.exe answers "not installed" in the PC's language, no error code."""
+    stub = result(1, out="El Subsistema de Windows para Linux no est\ufffd instalado.")
+    monkeypatch.setattr(linux, "wsl", lambda *a, **k: stub)
+    monkeypatch.setattr(linux, "WSL_PACKAGE", tmp_path / "missing" / "wsl.exe")
+    monkeypatch.setattr(linux.os, "name", "nt")
+    with pytest.raises(linux.WslPrerequisiteError, match="wsl.exe --install --no-distribution"):
+        linux.registered()
+    assert wsl_setup.main() == 2
+    assert "restart Windows" in capsys.readouterr().out
+
+    linux.WSL_PACKAGE.parent.mkdir()
+    linux.WSL_PACKAGE.write_text("")
+    with pytest.raises(RuntimeError) as error:
+        linux.registered()
+    assert not isinstance(error.value, linux.WslPrerequisiteError)

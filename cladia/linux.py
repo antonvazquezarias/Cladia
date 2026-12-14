@@ -31,7 +31,11 @@ from pathlib import Path
 
 from . import config
 
-WSL = next((p for p in (Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "WSL" / "wsl.exe",
+# The WSL package (Microsoft Store / wsl --install). System32's wsl.exe is only
+# Windows' placeholder when the package is missing: it answers every command with
+# "WSL is not installed" in the PC's language, with no error code to recognise.
+WSL_PACKAGE = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "WSL" / "wsl.exe"
+WSL = next((p for p in (WSL_PACKAGE,
                         Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "wsl.exe") if p.exists()),
            Path("wsl.exe"))
 # A Linux PC: Cladia's Linux is a Podman container (see the top of this file)
@@ -220,11 +224,16 @@ def _wsl_output(proc):
     return (proc.stdout + proc.stderr).replace("\x00", "").strip()
 
 
+def _wsl_missing():
+    """Windows without the WSL package: only the placeholder wsl.exe is there."""
+    return os.name == "nt" and not PODMAN and not WSL_PACKAGE.exists()
+
+
 def _checked(proc, action):
     if proc.returncode:
         detail = _wsl_output(proc)
         if any(code in detail for code in ("WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED",
-                                          "WSL_E_VIRTUAL_MACHINE_PLATFORM_REQUIRED")):
+                                          "WSL_E_VIRTUAL_MACHINE_PLATFORM_REQUIRED")) or _wsl_missing():
             raise WslPrerequisiteError(f"{_WSL_SETUP_HELP}\n\n{action}: {detail[-2000:]}")
         raise RuntimeError(f"{action}: {detail[-2000:] or f'exit code {proc.returncode}'}")
     return proc
