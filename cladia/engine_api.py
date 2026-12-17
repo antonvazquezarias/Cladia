@@ -5,7 +5,7 @@ lower-level provider returning (code, stdout, stderr, command).
 """
 from . import execution as _execution, job_outputs as _outputs, job_progress as _progress
 from . import config as _config, blastdb as _blastdb
-from .genbank import file_format, read_records, write_fasta, write_record, editor_to_record, record_to_editor, genetic_code, looks_protein, rotated_feature, turned
+from .genbank import file_format, read_records, write_fasta, write_record, editor_to_record, record_to_editor, genetic_code, genetic_code_label, genetic_code_numbers, looks_protein, rotated_feature, turned
 from .blast_support import parse_blast, BLAST_PROGRAMS, LOCAL_DB_TYPE
 from . import formats as _formats
 from . import library as _library
@@ -415,7 +415,7 @@ __all__ = [
     'conda_uninstall', 'create_result_folder',
     'editor_to_record', 'ensure_image', 'ensure_tools_image', 'execute_process',
     'file_format', 'folder_of', 'formats_read_xmfa', 'free_folder_name',
-    'genetic_code', 'get_item', 'graph_data',
+    'genetic_code', 'genetic_code_label', 'genetic_code_numbers', 'get_item', 'graph_data',
     'in_parallel', 'local_databases', 'looks_protein', 'mapping_clipped_reads',
     'mapping_count_reads', 'mapping_ends_reference', 'mapping_ends_script', 'mapping_extend_ends',
     'mapping_merge_origin', 'mapping_mounts_for', 'mapping_read_clips', 'mapping_read_consensus',

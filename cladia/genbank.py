@@ -16,7 +16,7 @@ from io import StringIO
 from pathlib import Path
 
 from Bio import SeqIO
-from Bio.Data.CodonTable import TranslationError
+from Bio.Data.CodonTable import TranslationError, unambiguous_dna_by_id
 from Bio.Seq import Seq
 from Bio.SeqFeature import AfterPosition, BeforePosition, CompoundLocation, SeqFeature, SimpleLocation
 from Bio.SeqRecord import SeqRecord
@@ -234,6 +234,27 @@ def genetic_code(record):
     if "plastid" in organelle or "chloroplast" in organelle:
         return 11
     return 1
+
+
+# Biopython names each code by its first use only: 11 would read "Bacterial"
+# and 4 "Mold Mitochondrial", hiding the plastid and protist codes.
+CODE_NAMES = {4: "Mold, Protozoan and Coelenterate Mitochondrial",
+              11: "Bacterial, Archaeal and Plant Plastid"}
+
+
+def genetic_code_name(number):
+    """A genetic code's name, e.g. "Bacterial, Archaeal and Plant Plastid"."""
+    table = unambiguous_dna_by_id.get(number)
+    return CODE_NAMES.get(number) or (table.names[0] if table else f"Genetic code {number}")
+
+
+def genetic_code_label(number):
+    """How dialogs list a code: "11 · Bacterial, Archaeal and Plant Plastid"."""
+    return f"{number} · {genetic_code_name(number)}"
+
+
+def genetic_code_numbers():
+    return sorted(unambiguous_dna_by_id)
 
 
 def cds_protein(feature, seq, code):
