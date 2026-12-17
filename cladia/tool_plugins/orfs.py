@@ -1,5 +1,4 @@
 """Open reading frame annotation engine."""
-from Bio.Data import CodonTable
 
 from cladia import engine_api as api
 
@@ -13,8 +12,7 @@ ENGINE = {
         {"key": "min_codons", "label": "Minimum length (codons)", "type": "int", "default": 100, "min": 1},
         {"key": "code", "label": "Genetic code", "type": "choice", "default": 0, "choices": [
             {"value": 0, "label": "As in each sequence"},
-            *({"value": n, "label": f"{n} · {table.names[0]}"}
-              for n, table in sorted(CodonTable.unambiguous_dna_by_id.items())),
+            *({"value": n, "label": api.genetic_code_label(n)} for n in api.genetic_code_numbers()),
         ]},
         {"key": "both_strands", "label": "Both strands", "type": "bool", "default": True},
         {"key": "any_start", "label": "Any start codon", "type": "bool", "default": False},

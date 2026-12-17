@@ -5,7 +5,7 @@ from Bio.Data import CodonTable
 from fastapi import HTTPException
 from pydantic import BaseModel
 from . import checks, gff, library, orfs, sanger, tracks
-from .genbank import decode, editor_to_record, genetic_code, read_records, record_to_editor, turned
+from .genbank import decode, editor_to_record, genetic_code, genetic_code_name, read_records, record_to_editor, turned
 
 from fastapi import APIRouter
 
@@ -125,7 +125,7 @@ def genetic_codes():
     codes = []
     for number, table in sorted(CodonTable.unambiguous_dna_by_id.items()):
         codons = {**table.forward_table, **{c: "*" for c in table.stop_codons}}
-        codes.append({"id": number, "name": table.names[0], "codons": codons})
+        codes.append({"id": number, "name": genetic_code_name(number), "codons": codons})
     return codes
 
 

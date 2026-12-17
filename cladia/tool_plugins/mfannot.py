@@ -35,7 +35,7 @@ ENGINE = {
             {"value": "mitochondrion", "label": "Mitochondrion (genetic code 4)"},
             {"value": "plastid", "label": "Plastid (genetic code 11)"},
             {"value": "own", "label": "Each sequence's own (from its CDSs or /organelle)"},
-            *({"value": str(n), "label": f"Genetic code {n}"} for n in CODES)]},
+            *({"value": str(n), "label": api.genetic_code_label(n)} for n in CODES)]},
         {"key": "replace", "label": "Replace existing annotations", "type": "bool", "default": True,
          "help": "Otherwise the sequences' own annotations stay and only what they don't have is added."},
     ],

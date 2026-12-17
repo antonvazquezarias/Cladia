@@ -21,8 +21,7 @@ ENGINE = {
     "options": [
         {"key": "code", "label": "Genetic code", "type": "choice", "default": 0, "choices": [
             {"value": 0, "label": "As in the sequences"},
-            *({"value": n, "label": f"{n} · {table.names[0]}"}
-              for n, table in sorted(CodonTable.unambiguous_dna_by_id.items()))]},
+            *({"value": n, "label": api.genetic_code_label(n)} for n in api.genetic_code_numbers())]},
         {"key": "protein", "label": "Also save the protein alignment", "type": "bool", "default": True},
     ],
 }
