@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import shlex
 import shutil
 import threading
 import time
@@ -10,7 +9,6 @@ import uuid
 from pathlib import Path
 from . import config, library, linux, run_details
 from .execution import container_command, _try
-from .job_progress import current_progress
 
 JOBS = {}  # job id -> job dict (kept in memory; workspaces stay on disk)
 
@@ -144,9 +142,12 @@ def _run(job, func, params):
         job["error"] = None if job.get("cancel") else str(e)
     # a program's own log (IQ-TREE's run.log, minimap2/samtools) goes into the saved log
     live = Path(job.pop("live_log", "") or "")
-    if live.is_file():
-        text = re.sub(r"[^\n]*\r(?!\n)", "", live.read_text(encoding="utf-8", errors="replace"))  # counters: their last value
-        job["log"] += f"\n── {live.name} ──\n" + text[-50000:]
+    try:
+        if live.is_file():
+            text = re.sub(r"[^\n]*\r(?!\n)", "", live.read_text(encoding="utf-8", errors="replace"))  # counters: their last value
+            job["log"] += f"\n── {live.name} ──\n" + text[-50000:]
+    except OSError as exc:  # the job still has to end, or its lane stays blocked
+        job["log"] += f"\nCouldn't read {live.name}: {exc}\n"
     run_details.observed_versions(job)
     job["finished"] = time.time()
     outputs = [*job["outputs"], *job.pop("_grouped_outputs", [])]
@@ -259,11 +260,6 @@ def images():
     return linux.sizes()
 
 
-def remove_old_images():
-    """Nothing to remove: Cladia's Linux updates in place (kept for Settings' Clean)."""
-    return []
-
-
 def clean_job_folders():
     """At startup: folders of earlier runs' jobs (failed or cancelled ones, kept to
     look into until Cladia is closed). Their logs stay in the archive."""
@@ -273,11 +269,13 @@ def clean_job_folders():
 def cancel(job_id):
     """Skips a queued job, or kills the container of a running one."""
     job = JOBS[job_id]
-    if job["status"] == "queued":
-        job["status"] = "cancelled"
-        with _queue_lock:
+    with _queue_lock:  # (it may be starting right now)
+        if waiting := job["status"] == "queued":
+            job["status"] = "cancelled"
             _schedule()  # its log saved, the next one started
-    elif job["status"] == "running":
+    if waiting:
+        return job
+    if job["status"] == "running":
         job["cancel"] = True
         if job["kind"].startswith("project-"):
             return job  # cooperative local cancellation; no WSL/container to kill

@@ -4,6 +4,7 @@ settings (the Settings dialog) are in .cladia/settings.json: setting()."""
 import json
 import os
 import threading
+import time
 from copy import deepcopy
 from pathlib import Path
 
@@ -131,7 +132,14 @@ def save_settings(changes):
         temporary = APP_DIR / "settings.json.tmp"
         try:
             temporary.write_text(json.dumps(new, indent=1), encoding="utf-8")
-            temporary.replace(APP_DIR / "settings.json")
+            for attempt in range(40):  # another request may be reading it (Windows refuses the swap meanwhile)
+                try:
+                    temporary.replace(APP_DIR / "settings.json")
+                    break
+                except PermissionError:
+                    if attempt == 39:
+                        raise
+                    time.sleep(0.05)
         finally:
             temporary.unlink(missing_ok=True)
         return new

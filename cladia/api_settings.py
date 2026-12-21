@@ -145,7 +145,7 @@ def space():
     """What Cladia's files take: the library, logs, job folders, tool images."""
     logs = list(jobs.logs_dir().glob("*.json")) if jobs.logs_dir().is_dir() else []
     result = {"library": _size(library.library_dir()), "logs": sum(_size(p) for p in logs),
-              "log_count": len(logs), "jobs": _size(config.APP_DIR / "jobs"), "images": [], "image_disk": None,
+              "log_count": len(logs), "jobs": _size(config.APP_DIR / "jobs"), "images": [],
               "trash": _size(library.trash_dir()), "trash_count": len(library.trash_items()),
               "history": history.total_size(), "transfers": _size(config.APP_DIR / "transfers")}
     try:
@@ -154,30 +154,24 @@ def space():
         result["images_error"] = str(e)
         images = []
     result["images"] = images
-    disk = Path(os.environ.get("LOCALAPPDATA", "")) / "wslc"  # before Cladia's own Linux: wslc's images
-    disks = list(disk.glob("sessions/*/storage.vhdx")) if disk.is_dir() else []
-    if disks:
-        result["image_disk"] = {"path": str(disks[0]), "size": disks[0].stat().st_size}
     return result
 
 
 class CleanRequest(BaseModel):
-    what: str  # "logs": saved logs older than 30 days; "images": tool images Cladia no longer uses;
+    what: str  # "logs": saved logs older than 30 days; "history": every saved version
 
 
 @router.post("/api/settings/clean")
 def clean(req: CleanRequest):
     if req.what == "logs":
         return {"removed": jobs.remove_old_logs(30)}
-    if req.what == "images":
-        return {"removed": jobs.remove_old_images()}
     if req.what == "history":
         with library._writing:
             size = history.total_size()
             history.clear_all()
             LIBRARY_ACTIONS.clear()  # undoing deletes and moves needs the versions just deleted
         return {"removed": size}
-    raise HTTPException(400, "logs, images or history")
+    raise HTTPException(400, "logs or history")
 
 
 @router.get("/api/blastdbs")

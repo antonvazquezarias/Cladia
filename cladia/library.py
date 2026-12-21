@@ -79,10 +79,28 @@ def ensure_folders():
     config.APP_DIR.mkdir(exist_ok=True)
 
 
+_items_text = (None, "")  # items.json as last read or written: ((path, mtime, size), text)
+
+
+def _items_signature(path):
+    stat = path.stat()
+    return str(path), stat.st_mtime_ns, stat.st_size
+
+
 def _load_all():
-    if not _items_file().exists():
+    """The list as a fresh copy (callers change it). The file is only opened again
+    when it changed: most requests and every step of an import ask for it."""
+    global _items_text
+    path = _items_file()
+    try:
+        signature = _items_signature(path)
+        cached, text = _items_text
+        if cached != signature:
+            text = when_free(lambda: path.read_text(encoding="utf-8"))
+            _items_text = (signature, text)
+    except FileNotFoundError:
         return {"entries": [], "folders": []}
-    return {"folders": [], **json.loads(_items_file().read_text(encoding="utf-8"))}
+    return {"folders": [], **json.loads(text)}
 
 
 def load():
@@ -106,7 +124,7 @@ def _save(entries, folders=None):
     data = {"entries": entries, "folders": _load_all()["folders"] if folders is None else folders}
     tmp = _items_file().with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    tmp.replace(_items_file())
+    replace_file(tmp, _items_file())  # (a request may be reading it: Windows refuses the swap meanwhile)
 
 
 # ── Folders ──────────────────────────────────────────────────────────────
@@ -807,20 +825,24 @@ def import_paths(paths, folder=None, remember=True, notes=None):
     file ending works), into a folder if given. Each item remembers the file it
     came from (remember=False: an upload's staging copy). Returns (ids of the new items, errors);
     notes (a list), if given, collects what files that made no item became (else they count as errors)."""
-    ids, errors = [], []
+    ids, errors, originals = [], [], {}
     for p in paths:
         path = Path(p)
         try:
             new = _import_file(path)
             if remember and not isinstance(new, list):  # (a NEXUS file giving two items can't be written back by one)
-                entries = load()
-                next(e for e in entries if e["id"] == new)["original"] = _original(path)
-                _save(entries)
+                originals[new] = _original(path)
             ids += new if isinstance(new, list) else [new]
         except Notice as e:
             (notes if notes is not None else errors).append(f"{path.name}: {e}")
         except Exception as e:  # unreadable file: report it, carry on with the rest
             errors.append(f"{path.name}: {e}")
+    if originals:  # all at once: the list is written once, not once per file
+        entries = load()
+        for entry in entries:
+            if entry["id"] in originals:
+                entry["original"] = originals[entry["id"]]
+        _save(entries)
     if folder and ids:
         move(ids, folder)
     return ids, errors

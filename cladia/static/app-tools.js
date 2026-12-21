@@ -854,8 +854,6 @@ async function saveGraphNode(data, where, id) {
   } catch (e) { toast(e.message, true); }
 }
 
-const COMPLEMENT = { A: "T", C: "G", G: "C", T: "A", a: "t", c: "g", g: "c", t: "a" };
-const reverseComplementText = (s) => s.split("").reverse().map((c) => COMPLEMENT[c] || "N").join("");
 
 // ── Tree view ────────────────────────────────────────────────────────────
 // Cladia's own tree viewer (treeview.js). The View choices are remembered;

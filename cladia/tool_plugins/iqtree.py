@@ -37,10 +37,6 @@ def run(job, workdir, operation, items, output, add_to=None, model="auto", boots
                          bootstrap=bootstrap, outgroup=outgroup or None, threads=threads)
 
 
-def _is_protein(records):
-    """An alignment is protein when most of its letters aren't nucleotide codes."""
-    return api.looks_protein("".join(str(r.seq) for r in records))
-
 def patterns(records):
     """How many distinct columns an alignment has (IQ-TREE's 'distinct patterns')."""
     return len(set(zip(*(str(r.seq).upper() for r in records))))
@@ -52,7 +48,6 @@ def iqtree_threads(sequences, patterns, cores):
     return str(max(1, min(cores, FIXED_THREADS)))
 
 def run_tree(job, workdir, item, program, output, model='auto', bootstrap=True, outgroup=None, threads='AUTO'):
-    program = 'iqtree'
     records = api.read_records(Path(item['path']), api.file_format(item['path']))
     used, renamed = (set(), {})
     for record in records:
@@ -63,7 +58,6 @@ def run_tree(job, workdir, item, program, output, model='auto', bootstrap=True, 
         renamed[record.id] = name
         record.id, record.description = (name, '')
     api.write_fasta(records, workdir / 'aln.fasta')
-    protein = _is_protein(records)
     api.steps(job, *(['Choosing a model'] if model == 'auto' else []), 'Searching trees', 'Finishing')
     api.ensure_tools_image(job)
     job['progress']['detail'] = ''

@@ -18,7 +18,6 @@ position plots (long reads).
 
 import gzip
 import hashlib
-import shutil
 import time
 from pathlib import Path
 
@@ -119,15 +118,20 @@ def _sha256_copy(src, dst, check=None):
 def import_job(job, workdir, sample, files, remove_after=False):
     """Copies a sample's files into the library and writes its report; the item
     appears when both are done."""
+    copies, about, staging = [], [], None
+
+    def check():
+        if job.get("cancel"):
+            raise RuntimeError("cancelled")
+
     try:
         steps(job, "Copying", "Reading the reads", "Saving")
-        copies, about = [], []
         total = sum(Path(f).stat().st_size for f in files) or 1
         done = 0
         for f in files:
             target = library.unique_path(library.library_dir() / Path(f).name)
             staging = target.with_name(target.name + ".copying")
-            sha = _sha256_copy(f, staging)
+            sha = _sha256_copy(f, staging, check)
             staging.replace(target)
             copies.append(target)
             done += Path(f).stat().st_size
@@ -136,7 +140,11 @@ def import_job(job, workdir, sample, files, remove_after=False):
         step(job, 1, 0)
         per_file = []
         for i, path in enumerate(copies):
-            per_file.append(file_stats(path, lambda n: step(job, 1, i / len(copies), f"{Path(path).name}: {n:,} reads")))
+            def report(n, i=i, path=path):
+                check()
+                step(job, 1, i / len(copies), f"{path.name}: {n:,} reads")
+            per_file.append(file_stats(path, report))
+        check()
         mean = sum(s["bases"] for s in per_file) / max(1, sum(s["reads"] for s in per_file))
         manifest = {"version": 1, "sample": sample, "files": about, "stats": per_file,
                     "paired": len(files) == 2, "long": mean > LONG,
@@ -148,8 +156,8 @@ def import_job(job, workdir, sample, files, remove_after=False):
         job["log"] += "".join(f"{a['name']}: {s['reads']:,} reads, {s['bases']:,} bases, SHA-256 {a['sha256']}\n"
                               for a, s in zip(about, per_file))
     except BaseException:
-        for c in locals().get("copies", []):
-            Path(c).unlink(missing_ok=True)
+        for c in [*copies, *([staging] if staging else [])]:
+            c.unlink(missing_ok=True)
         raise
     finally:
         if remove_after:

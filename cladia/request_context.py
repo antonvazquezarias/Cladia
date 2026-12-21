@@ -2,8 +2,15 @@
 from .item_inputs import InputError, _item_in, _item, _sequences
 import time
 from contextvars import ContextVar
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from . import action_delete, library
+
+
+def plain_json(data, headers=None):
+    """A large answer that is already plain JSON data, sent as it is: FastAPI would
+    walk through every value of it first (most of the time of a long list)."""
+    return JSONResponse(data, headers=headers)
 
 
 class ResultDestination(BaseModel):

@@ -658,8 +658,6 @@ async function renderSpace() {
   for (const linux of s.images) {  // One shared Linux disk; legacy disks remain listed until migrated
     rows.push([`Cladia's Linux: ${esc(linux.name)}`, bytes(linux.size), linux.old ? "(will migrate into Cladia on the next tool run)" : "(shared by tools; removed with Cladia)"]);
   }
-  if (s.image_disk) rows.push(["Old container disk (wslc)", bytes(s.image_disk.size),
-    `<span title="${esc(s.image_disk.path)}">no longer used by Cladia; other programs may use it</span>`]);
   if (s.images_error) rows.push(["Tool images", "", esc(s.images_error)]);
   box.innerHTML = `<table>${rows.map(([a, b, c]) => `<tr><td>${a}</td><td class="num">${b}</td><td>${c}</td></tr>`).join("")}</table>`;
   renderTrash();

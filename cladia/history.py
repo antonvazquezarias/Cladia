@@ -50,7 +50,7 @@ def _save(folder, data):
     path = folder / "index.json"
     tmp = folder / "index.tmp"
     tmp.write_text(json.dumps(data), encoding="utf-8")
-    tmp.replace(path)
+    replace_file(tmp, path)
 
 
 def _digest(data):
@@ -75,7 +75,7 @@ def checkpoint_bytes(owner, data):
     if not blob.exists():
         tmp = folder / (digest + ".tmp")
         tmp.write_bytes(gzip.compress(data, compresslevel=LEVEL))
-        tmp.replace(blob)
+        replace_file(tmp, blob)
     manifest["versions"] = versions[:current + 1] + [{"hash": digest, "time": time.time(), "size": blob.stat().st_size}]
     manifest["current"] = len(manifest["versions"]) - 1
     _prune(folder, manifest)

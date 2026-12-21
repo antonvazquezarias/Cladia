@@ -219,16 +219,6 @@ def assemble(reads):
             "consensus": "".join(consensus), "disagreements": disagreements, "left_out": left_out}
 
 
-def sample_name(names):
-    """The sample's name from its reads' (R6574_F, R6574_R -> R6574): their common
-    start without a trailing separator."""
-    import os
-    common = os.path.commonprefix(list(names)).rstrip("_-. ")
-    if len(names) > 1 and len(common) >= 2:
-        return common
-    return f"{names[0]} consensus"
-
-
 # ── Many samples at once: reads paired by name ───────────────────────────
 # A read's name says its sample and its primer: AG123_rbcLF, AG123-F,
 # AG123_rbcLR_B01_8833. The primer is the last word that names a direction

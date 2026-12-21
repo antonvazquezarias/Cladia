@@ -10,7 +10,6 @@ MFannot reads a sequence as linear: a gene across a circular sequence's origin
 isn't found (the log says so); move the origin between genes first.
 """
 import re
-import shlex
 
 from Bio.SeqFeature import CompoundLocation, FeatureLocation, SeqFeature
 

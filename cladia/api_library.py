@@ -1,9 +1,8 @@
 """Library, folder, trash and action-history routes."""
-from .request_context import IdsRequest, ResultDestination, _action_stack, _clear_actions, _free, _item, _item_in, _record_action, _record_created, _result_folder
+from .request_context import IdsRequest, ResultDestination, _action_stack, _clear_actions, _free, _item, _item_in, _record_action, _record_created, _result_folder, plain_json
 import base64
 import os
 import re
-import shutil
 import time
 from pathlib import Path
 from fastapi import HTTPException, Response
@@ -31,11 +30,10 @@ class UploadRequest(BaseModel):
 
 
 @router.get("/api/library")
-def list_items(response: Response):
+def list_items():
     found = library.items()
-    response.headers["X-Cladia-Version"] = library.version(found)  # the page's focus check
-    response.headers["Cache-Control"] = "no-store"  # the version must be current
-    return found
+    return plain_json(found, {"X-Cladia-Version": library.version(found),  # the page's focus check
+                              "Cache-Control": "no-store"})  # the version must be current
 
 
 @router.get("/api/library/facts")

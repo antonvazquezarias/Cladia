@@ -35,35 +35,34 @@ const assert = require('node:assert/strict');
     browser=await chromium.launch({executablePath:process.env.CLADIA_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
     const page=await browser.newPage({viewport:{width:1450,height:1000}}),errors=[],requests=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.route('**/api/jobs/mafft',async route=>{requests.push(route.request().postDataJSON());await route.fulfill({json:{id:'qa',status:'queued'}});});
+    await page.route('**/api/tool-registry/run',async route=>{requests.push(route.request().postDataJSON());await route.fulfill({json:{id:'qa',status:'queued'}});});
     await page.goto(base);await page.waitForFunction(()=>items.length>=4);
-    const choice=()=>page.locator('#mafft-dialog .result-destination select');
-    async function open(ids){await page.evaluate(ids=>{selected=ids;openTool('mafft');toolTab(document.querySelector('#mafft-dialog form'),'mafft');},ids);}
-    await open([a,a2]);assert.equal(await choice().inputValue(),'Project A');
+    const align=page.locator('#align-registered-dialog'),choice=align.locator('.result-destination select'),run=align.locator('button[value=run]');
+    async function open(tool,ids,operation){
+      await page.evaluate(async({tool,ids,operation})=>{selected=ids;await openTool(tool);document.querySelector(`#${tool}-registered-dialog form`)._activateOperation(operation);},{tool,ids,operation});
+      await page.locator(`#${tool}-registered-dialog`).waitFor({state:'visible'});
+    }
+    const pick=(slot,ids)=>page.evaluate(({slot,ids})=>document.querySelector('#align-registered-dialog form')._pickers[slot].set(ids),{slot,ids});
+    await open('align',[a,a2],'align.new');assert.equal(await choice.inputValue(),'Project A');
     // Picker changes refresh the inferred folder without changing manual choices.
-    await page.evaluate(b=>document.querySelector('#mafft-dialog form')._pickers.sequences.set([b]),b);
-    assert.equal(await choice().inputValue(),'Project B');
-    await page.evaluate(ids=>document.querySelector('#mafft-dialog form')._pickers.sequences.set(ids),[a,b]);
-    assert.equal(await choice().inputValue(),'');
-    await page.locator('#mafft-dialog button[value=run]').click();assert.equal(requests.length,0);
-    await choice().selectOption('Project A');
-    await page.evaluate(ids=>document.querySelector('#mafft-dialog form')._pickers.sequences.set(ids),[b,a2]);
-    assert.equal(await choice().inputValue(),'Project A');
+    await pick('sequences',[b]);assert.equal(await choice.inputValue(),'Project B');
+    await pick('sequences',[a,b]);assert.equal(await choice.inputValue(),'');
+    await run.click();assert.equal(requests.length,0);
+    await choice.selectOption('Project A');
+    await pick('sequences',[b,a2]);assert.equal(await choice.inputValue(),'Project A');
     await page.screenshot({path:path.join(artifacts,'combined-destination.png')});
-    await page.locator('#mafft-dialog button[value=run]').click();await page.waitForFunction(()=>!document.querySelector('#mafft-dialog').open);
+    await run.click();await align.waitFor({state:'hidden'});
     assert.equal(requests.at(-1).folder,'Project A');
-    await open([a]);
-    await page.evaluate(ref=>{const f=document.querySelector('#mafft-dialog form');toolTab(f,'add');f._pickers.add_to.set([ref]);},ref);
-    assert.equal(await choice().inputValue(),'Project A','reference folder must not override the query');
-    await choice().selectOption('/');await page.locator('#mafft-dialog button[value=run]').click();
-    await page.waitForFunction(()=>!document.querySelector('#mafft-dialog').open);
-    assert.equal(requests.at(-1).folder,null);assert.equal(requests.at(-1).add_to,ref);
-    for(const name of ['assemble','primers','map']) {
-      await page.evaluate(({name,ids})=>{selected=ids;setFolder('Project A');openTool(name);if(name==='primers')toolTab(document.querySelector('#primers-dialog form'),'test');},{name,ids:[a2,b]});
-      const result=page.locator(`#${name}-dialog .result-destination select`);
-      assert.equal(await result.inputValue(),name==='map'?'Project A':'');
+    await open('align',[a],'align.add');await pick('add_to',[ref]);
+    assert.equal(await choice.inputValue(),'Project A','reference folder must not override the query');
+    await choice.selectOption('/');await run.click();await align.waitFor({state:'hidden'});
+    assert.equal(requests.at(-1).folder,null);assert.deepEqual(requests.at(-1).inputs.add_to,[ref]);
+    for(const [tool,operation] of [['assemble','assemble.one'],['primers','primers.test'],['map','map.reads']]) {
+      await page.evaluate(()=>setFolder('Project A'));await open(tool,[a2,b],operation);
+      const dialog=page.locator(`#${tool}-registered-dialog`),result=dialog.locator('.result-destination select');
+      assert.equal(await result.inputValue(),tool==='map'?'Project A':'',tool);
       await result.selectOption('Project B');
-      await page.evaluate(name=>document.querySelector(`#${name}-dialog`).close(),name);
+      await dialog.locator('.actions button[value=cancel]').click();await dialog.waitFor({state:'hidden'});
     }
     // Grouping mixed-folder sequences requires the same explicit destination.
     await page.evaluate(ids=>{window.grouping=groupSelected(ids,'Combined',false);},[a,b]);

@@ -1,10 +1,10 @@
 """Sequence, alignment and trace routes."""
-from .request_context import IdsRequest, MetadataRequest, _free, _item, _item_in, _record_created
+from .request_context import IdsRequest, MetadataRequest, _free, _item, _item_in, _record_created, plain_json
 from pathlib import Path
 from Bio.Data import CodonTable
 from fastapi import HTTPException
 from pydantic import BaseModel
-from . import checks, gff, library, orfs, sanger, tracks
+from . import checks, gff, library, sanger, tracks
 from .genbank import decode, editor_to_record, genetic_code, genetic_code_name, read_records, record_to_editor, turned
 
 from fastapi import APIRouter
@@ -98,7 +98,7 @@ def import_annotations(req: AnnotationsRequest):
 
 @router.get("/api/sequences/{item_id}")
 def get_sequence(item_id: str):
-    return record_to_editor(library.records(_item(item_id))[0])
+    return plain_json(record_to_editor(library.records(_item(item_id))[0]))
 
 
 @router.post("/api/sequences")
@@ -106,7 +106,7 @@ def get_sequences(req: IdsRequest):
     """Several sequences at once (the viewer's rows): the library is listed once,
     not once a row (that took ~4 ms a row in a library of 2,300 items)."""
     by_id = library.item_map()
-    return [record_to_editor(library.records(_item_in(by_id, i))[0]) for i in req.ids]
+    return plain_json([record_to_editor(library.records(_item_in(by_id, i))[0]) for i in req.ids])
 
 
 class ChecksRequest(BaseModel):
@@ -193,30 +193,7 @@ def alignment_features(item_id: str):
             })
         result[row.id] = {"item": source["id"], "code": genetic_code(record), "features": features,
                           "trace": bool(source.get("trace")), "offset": offset}  # a Sanger read: its trace can be shown
-    return {"rows": result}
-
-
-class OrfRequest(BaseModel):
-    sequence: str
-    circular: bool = False
-    code: int = 1
-    min_codons: int = 100
-    both_strands: bool = True
-    any_start: bool = False
-    skip_cds: bool = True
-    cds: list[dict] = []  # the sequence's CDSs: {start, end, strand}
-
-
-@router.post("/api/orfs")
-def find_orfs(req: OrfRequest):
-    """ORFs of the sequence open in the editor (it adds them as features)."""
-    if req.code not in CodonTable.unambiguous_dna_by_id:
-        raise HTTPException(400, f"Unknown genetic code: {req.code}")
-    found = orfs.find_orfs(req.sequence, req.code, req.min_codons, req.both_strands, req.any_start, req.circular)
-    if req.skip_cds:
-        n = len(req.sequence)
-        found = [o for o in found if not any(orfs.overlaps(o, c, n) for c in req.cds)]
-    return {"orfs": found}
+    return plain_json({"rows": result})
 
 
 class ExtractRequest(BaseModel):

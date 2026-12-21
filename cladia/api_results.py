@@ -1,5 +1,5 @@
 """Tree, comparison, figure and analysis result routes."""
-from .request_context import _free, _item
+from .request_context import _free, _item, plain_json
 import base64
 import re
 from pathlib import Path
@@ -93,7 +93,7 @@ def get_comparison(item_id: str):
     item = _item(item_id)
     if item["kind"] != "comparison":
         raise HTTPException(400, f"{item['label']} is not a genome comparison")
-    return library.comparison_data(item)
+    return plain_json(library.comparison_data(item))
 
 
 class BlockRequest(BaseModel):

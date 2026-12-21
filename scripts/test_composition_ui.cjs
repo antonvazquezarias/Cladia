@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
     }
     assert(ready, logs);
 
-    const mito = (await api('/api/library/upload', 'POST', { filename: 'synthetic_mt.gb', text: await fs.readFile('tests/data/synthetic_mt.gb', 'utf8') })).ids[0];
+    const mito = (await api('/api/library/upload', 'POST', { filename: 'synthetic_mt.gb', text: await fs.readFile(path.resolve(__dirname, '../tests/data/synthetic_mt.gb'), 'utf8') })).ids[0];
     const big = (await api('/api/library/upload', 'POST', { filename:'large.fa', text: '>Large\n' + 'GGCA'.repeat(15000) + 'ATAT'.repeat(7500) + 'ACGT'.repeat(15000) })).ids[0];
     const protein = (await api('/api/library/upload', 'POST', { filename:'protein.faa', text: '>Protein\nMKWVTFISLLFLFSSAYSR' })).ids[0];
     browser = await chromium.launch({ executablePath: process.env.CLADIA_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });

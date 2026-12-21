@@ -10,6 +10,16 @@ from . import api_exports, api_graphs, api_library, api_locks, api_mappings, api
 from .project_api import router as project_router
 
 app = FastAPI(title="Cladia")
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}  # names the page itself is opened by
+
+
+def _from_this_page(request):
+    """Web pages open in a browser on this PC can reach the server's port too: a
+    request must name this PC as its host (a site's own name pointed at 127.0.0.1
+    is refused) and, when it says which page sent it, come from Cladia's."""
+    origin = request.headers.get("origin")
+    return request.url.hostname in LOCAL_HOSTS and (
+        not origin or origin == f"{request.url.scheme}://{request.headers.get('host')}")
 
 @app.exception_handler(library.DestinationError)
 async def destination_error(request, exc):
@@ -21,6 +31,8 @@ async def input_error(request, exc):
 
 @app.middleware("http")
 async def remember_window(request: Request, call_next):
+    if not _from_this_page(request):
+        return JSONResponse(status_code=403, content={"detail": "Only Cladia's own window can use this server"})
     _window.set(request.headers.get("x-cladia-window"))
     return await call_next(request)
 

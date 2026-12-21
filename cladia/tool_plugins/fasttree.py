@@ -29,7 +29,6 @@ def _is_protein(records):
     return api.looks_protein("".join(str(r.seq) for r in records))
 
 def run_tree(job, workdir, item, program, output, model='auto', bootstrap=True, outgroup=None, threads='AUTO'):
-    program = 'fasttree'
     records = api.read_records(Path(item['path']), api.file_format(item['path']))
     used, renamed = (set(), {})
     for record in records:

@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
       await new Promise(r => setTimeout(r, 100));
     }
     assert(ready, logs);
-    const mito = (await api('/api/library/upload', 'POST', { filename: 'synthetic_mt.gb', text: await fs.readFile('tests/data/synthetic_mt.gb', 'utf8') })).ids[0];
+    const mito = (await api('/api/library/upload', 'POST', { filename: 'synthetic_mt.gb', text: await fs.readFile(path.resolve(__dirname, '../tests/data/synthetic_mt.gb'), 'utf8') })).ids[0];
     const plastid = (await api('/api/library/upload', 'POST', { filename: 'plastid.fa', text: '>Synthetic_plastid\n' + 'ACGT'.repeat(37500) })).ids[0];
     const data = await api(`/api/sequences/${plastid}`);
     const names = ['psaA', 'psbA', 'petB', 'atpA', 'ndhA', 'rps12', 'rpl2', 'rpoA', 'rbcL', 'trnM', 'rrn23', 'ycf1'];

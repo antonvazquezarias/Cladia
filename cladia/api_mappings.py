@@ -1,5 +1,5 @@
 """Mapping, read pairing and sample preview routes."""
-from .request_context import IdsRequest, _item, _sequences
+from .request_context import IdsRequest, _item, _sequences, plain_json
 from pathlib import Path
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
@@ -41,7 +41,7 @@ def get_mapping(item_id: str):
     item = _item(item_id)
     if item["kind"] != "mapping":
         raise HTTPException(400, f"{item['label']} is not a mapping")
-    return library.mapping_data(item)
+    return plain_json(library.mapping_data(item))
 
 
 class MappingReadsModeRequest(BaseModel):

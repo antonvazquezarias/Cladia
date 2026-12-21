@@ -720,15 +720,3 @@ def sizes():
         if disk.exists():
             found.append({"name": name, "size": disk.stat().st_size, "used": name == DISTRO, "old": name != DISTRO})
     return found
-
-
-def remove_all():
-    """Remove Cladia's distribution; an older app's unmigrated data stays intact."""
-    if DISTRO in registered():
-        _owned(DISTRO)
-        if PODMAN:
-            _checked(podman("rm", "--force", CONTAINER, timeout=120), "Removing Cladia's Linux container")
-            podman("rmi", BASE_IMAGE, timeout=120)  # (kept if something else uses it)
-        else:
-            _checked(wsl("--unregister", DISTRO), f"Removing {DISTRO}")
-    _ready.clear()

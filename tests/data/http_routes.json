@@ -522,12 +522,6 @@
     ]
   ],
   [
-    "/api/orfs",
-    [
-      "POST"
-    ]
-  ],
-  [
     "/api/primers/sources",
     [
       "GET"

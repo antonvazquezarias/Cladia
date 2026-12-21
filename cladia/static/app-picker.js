@@ -382,11 +382,6 @@ function mountSingle(form, name, slot, select, { initial, onChange } = {}) {
   return picker;
 }
 
-// The dialog's picker for the sequences, and what the tool code reads from it
-let activePicker = null;
-const pickedSequences = () => activePicker?.leafItems() || [];
-const pickedIds = () => activePicker?.asPicked() || [];
-
 $("picker-filter").oninput = () => { pickerState.limit = 400; renderPickerTree(); };
 $("picker-all-folders").onchange = $("picker-unusable").onchange = () => renderPickerTree();
 $("picker-dialog").querySelector("form").addEventListener("submit", (e) => {

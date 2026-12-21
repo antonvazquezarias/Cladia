@@ -12,7 +12,8 @@ EXAMPLE_IMAGE = "someone/example:1"
 
 @pytest.fixture(scope="session", autouse=True)
 def isolated_library_baseline(tmp_path_factory):
-    from cladia import config, linux
+    from cladia import config, linux, server
+    server.LOCAL_HOSTS.add("testserver")  # the test client's host name
     scratch = tmp_path_factory.mktemp("cladia-session")
     patch = pytest.MonkeyPatch()
     patch.setattr(config, "DATA_DIR", scratch)

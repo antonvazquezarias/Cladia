@@ -187,7 +187,7 @@
           </span>
         </span>
         <span class="group" id="graph-reference-group"><span class="group-label">Reference</span>
-          <button id="graph-compare" class="secondary" title="Align a related genome to the graph's nodes: it shows above the tracks, with bands to where it matches">Compare…</button>
+          <button id="graph-compare" class="secondary" title="Mark where the nodes match a related genome (BLAST)">Compare…</button>
           <span id="graph-reference" class="muted"></span>
           <button id="graph-reference-clear" class="secondary" hidden title="Take the comparison off this graph (the reference sequence stays in the library)">×</button>
         </span>
@@ -786,8 +786,7 @@
   <dialog id="graph-blast-dialog" class="tool-dialog">
     <form autocomplete="off" method="dialog">
       <h3>Compare with a reference</h3>
-      <p class="muted">A related genome is aligned to the graph's nodes (BLAST) and shown above the tracks,
-        with a band from each stretch of it to where it matches. Click a band to line its track up under it.
+      <p class="muted">Nodes matching a related genome (BLAST) get a strip coloured by their place along it.
         A new comparison replaces the last.</p>
       <label>Reference
         <select name="query" required></select>

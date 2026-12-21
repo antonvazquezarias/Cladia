@@ -1,7 +1,6 @@
 """Core preparation for generated tool jobs, independent of HTTP handlers."""
 from . import blast_support
 import re
-from pathlib import Path
 from Bio.Data import CodonTable
 from .item_inputs import InputError, _item_in
 

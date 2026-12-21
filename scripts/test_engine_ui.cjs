@@ -90,7 +90,8 @@ const assert = require('node:assert/strict');
     await page.evaluate(async () => { await refreshShown(); });
     for (const category of registry.categories) {
       await select(category.id === 'tree' ? [aligned[0].id] : ids);
-      await page.locator(`#toolbar [data-tool=${category.id}]`).click();
+      // Download sits beside Import, the other categories in the toolbar
+      await page.locator(category.id === 'download' ? '#add-download' : `#toolbar [data-tool=${category.id}]`).click();
       const dialog = page.locator(`#${category.id}-registered-dialog`);
       await dialog.waitFor({state: 'visible'});
       assert(await dialog.locator('h3').textContent());
