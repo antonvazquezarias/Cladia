@@ -64,7 +64,7 @@ def test_checks_know_partial_and_unknown_qualifiers():
     data["organism"] = "Test"
     codes = lambda: [(p["feature"], p["code"]) for p in checks.check(data)]
     found = codes()
-    assert (0, "qualifier") in found                       # /ID, /Dbxref
+    assert (None, "qualifier") in found                    # /ID, /Dbxref: one line for the sequence
     assert not any(c in ("cds-start", "cds-stop", "cds-frame") and f == 0 for f, c in found)  # partial at both ends
     # the second CDS (minus strand) is partial at its 3' end only: a start codon is still wanted
     assert not any(c == "cds-stop" and f == 1 for f, c in found)

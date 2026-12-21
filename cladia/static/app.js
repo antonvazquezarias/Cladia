@@ -444,7 +444,8 @@ async function checkUpdates(announce = true) {
 // ── Settings (⚙ by the title) ────────────────────────────────────────────
 // Kept by the server (.cladia/settings.json): cores for computing jobs, the NCBI
 // e-mail and API key; and what Cladia's files take, with cleanups.
-async function openSettings() {
+// tab: the one to open on (else the last used); toolType: the group of tools to unfold there
+async function openSettings(tab = null, toolType = null) {
   const dialog = $("settings-dialog"), form = dialog.querySelector("form");
   const s = await api("GET", "/api/settings");
   form.cores.value = s.cores;
@@ -461,7 +462,8 @@ async function openSettings() {
   renderSubmitters();
   form.querySelector(".error").hidden = true;
   $("blastdb-browse").hidden = !inPywebview();
-  settingsTab(settingsTab.shown || "general");
+  if (toolType) toolTypeToOpen = toolType;
+  settingsTab(tab || settingsTab.shown || "general");
   positionSettings();
   dialog.scrollTop = 0;
   dialog.showModal();
@@ -696,6 +698,13 @@ $("check-library").onclick = async () => {
 };
 
 // ── The trash (Settings > Storage) ─────────────────────────────────────
+// Trash… in the folder popup and the list's menu
+async function openTrash() {
+  closeFolderPopup();
+  await openSettings("space");
+  $("trash-list").closest("fieldset").scrollIntoView({ block: "end" });
+}
+
 // Deleted items (library.py "The trash"), ticked to restore or delete for good
 const trashTicked = new Set();
 
@@ -966,6 +975,11 @@ async function trimRead(it) {
 }
 
 // Linear sequences whose end repeats their start (an assembled circle): the repeat trimmed, marked circular
+// Some of these sequences (a list: its members) is linear DNA
+const canCircularize = (ids) => ids.map(itemById).filter(Boolean)
+  .flatMap((it) => (it.kind === "list" ? childrenOf(it) : [it]))
+  .some((it) => it.kind === "sequence" && !it.protein && !it.circular);
+
 async function circularizeSelected(ids = selected.filter((id) => ["sequence", "list"].includes(itemById(id)?.kind))) {
   if (seqShown?.items.some((it) => ids.includes(it.id) || ids.includes(it.parent)) && hasUnsavedChanges()) {
     return toast("Save (or undo) your changes first (Ctrl+S)", true);
@@ -1280,13 +1294,13 @@ function openListMenu(e, it) {
     one?.kind === "sequence" && ["Import annotations or a data track…", () => pickAnnotations(one)],
     sequences && ["Remove annotations…", removeAnnotations],
     sequences && ["Import metadata from a table…", openMetaImport],
-    sequences && ["Circularize from overlap…", circularizeSelected],
-    sequences && contigCount > 1 && ["Make assembly graph from contigs…", makeContigGraph],
+    sequences && canCircularize(selected) && ["Circularize from overlap…", () => circularizeSelected()],
+    sequences && contigCount > 1 && !chosen.some((x) => x.protein) && ["Make assembly graph from contigs…", makeContigGraph],
     one?.trace && ["Trim ends by quality…", () => trimRead(one)],
     one?.kind === "mapping" && ["Consensus as new sequence", () => consensusAsSequence(one.id)],
     one?.kind === "reads" && one.read_files?.length && ["Delete the read files (keep the report)…", () => dropReadFiles(one)],
     "-",  // out of Cladia
-    !chosen.some((x) => ["blast", "primers", "reads", "item_list"].includes(x.kind)) && ["Export…", openExport],
+    canExport(chosen) && ["Export…", openExport],
     one?.original && !one.parent && ["Export to original location…", () => writeBack(one), !one.original.format],
     one?.original && ["Show original in Explorer", () => revealOriginal(one)],
     "-",
@@ -1296,6 +1310,8 @@ function openListMenu(e, it) {
   ] : [
     ["Paste as new sequence", pasteFromMenu, false, null, "Ctrl+V"],
     ["Import…", addFilesClicked],
+    "-",
+    ["Trash…", openTrash],
   ];
   showMenu(e, entries);
 }
@@ -1318,6 +1334,12 @@ function clearMetadata() {
   metadataItem = null; metadataInitial = null; metadataRequest++;
   metadataHistory = []; metadataFuture = [];
 }
+const KIND_TITLES = { sequence: "Sequence", list: "Sequence list", item_list: "Mixed list", alignment: "Alignment", tree: "Tree",
+  mapping: "Mapping", comparison: "Genome comparison", graph: "Assembly graph", reads: "Reads", variants: "Variants",
+  figure: "Figure", blast: "BLAST results", primers: "Primers" };
+const INFO_LABELS = { count: "Sequences", total: "Total length", min: "Shortest", max: "Longest", organism_count: "Organisms",
+  mapped_percent: "Reads mapped (%)", covered_percent: "Reference covered (%)", mean_depth: "Mean depth", difference_count: "Differences",
+  top: "Best hit", top_identity: "Best hit's identity (%)" };
 function metadataFact(container, label, value) {
   const row = document.createElement("div"); row.className = "metadata-fact";
   row.dataset.fact = label;
@@ -1339,7 +1361,7 @@ async function openMetadataTab(item) {
   $("metadata-record").replaceChildren();
   delete $("mapping-summary").dataset.of;
   renderMappingSummary();  // a mapping's numbers, gaps and differences (once its data is loaded)
-  metadataFact(details, "Type", item.kind);
+  metadataFact(details, "Type", item.trace ? "Sanger read" : item.protein ? "Protein" : KIND_TITLES[item.kind] || item.kind);
   metadataFact(details, "Folder", item.folder || "Library");
   if (item.original?.path) metadataFact(details, "Original file", item.original.path);
   const p = item.provenance;
@@ -1360,8 +1382,9 @@ async function openMetadataTab(item) {
       const info = await api("GET", `/api/info/${item.id}`);
       if (request !== metadataRequest) return;
       for (const [key, value] of Object.entries(info)) {
-        if (key === "kind" || value === null || value === undefined || typeof value === "object") continue;
-        metadataFact(details, key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase()), String(value));
+        if (key === "kind" || key === "unit" || value === null || value === undefined || typeof value === "object") continue;
+        const label = INFO_LABELS[key] || key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+        metadataFact(details, label, item.kind === "list" && ["total", "min", "max"].includes(key) ? `${value.toLocaleString()} ${info.unit}` : String(value));
       }
     } catch (e) { if (request === metadataRequest) metadataFact(details, "Details", e.message); }
     return;

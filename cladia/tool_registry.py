@@ -143,6 +143,7 @@ class Registry:
         return [{"id": e["id"], "label": e.get("catalogLabel", e["label"]), "blurb": e["blurb"],
                  "type": self.categories[self.operations[e["supports"][0]]["category"]]["label"],
                  "typeOrder": self.categories[self.operations[e["supports"][0]]["category"]]["order"],
+                 "operation": self.operations[e["supports"][0]]["label"],
                  "installed": self.available(e), "builtin": not e.get("optional", False), "choices": e.get("installChoices", []),
                  "installedChoices": self.installed.get(e["id"], []), "settings": e.get("settings", []),
                  "estimateBytes": e.get("storage", {}).get("estimateBytes"),
@@ -327,14 +328,15 @@ def _build_registry(plugin_dir=PLUGIN_DIR, installed=None):
          "inputs": [{"key": "alignment", "label": "Alignment", "docType": "alignment", "min": 1, "max": 1,
                      "minRows": 3}],
          "defaultName": "alignment_tree", "action": "Build tree", "order": 10},
-        {"id": "variants.alignment_snps", "category": "variants", "label": "Variant detection", "description":
+        {"id": "variants.alignment_snps", "category": "variants", "label": "From an alignment", "description":
          "Find SNPs and small indels in a nucleotide alignment relative to one reference row. The VCF is attached to the alignment.",
          "inputs": [{"key": "alignment", "label": "Alignment", "docType": "alignment", "min": 1, "max": 1,
-                     "minRows": 2}], "outputMode": "update", "action": "Detect SNPs", "order": 10},
-        {"id": "variants.microsatellites", "category": "variants", "label": "Microsatellites", "description":
+                     "minRows": 2}], "outputMode": "update", "action": "Find variants", "order": 10},
+        {"id": "variants.microsatellites", "category": "annotate",  # (it adds features; the id is from when it was under Variants)
+          "label": "Microsatellites", "description":
          "Find perfect, compound, imperfect, or generic tandem repeats in DNA sequences and add repeat_region features. Export annotated sequences as GFF3 if needed.",
          "inputs": [{"key": "sequences", "label": "Sequences", "docType": "dna_sequence", "min": 1, "max": None}],
-         "outputMode": "update", "action": "Find repeats", "order": 20},
+         "outputMode": "update", "action": "Find repeats", "order": 50},
         {"id": "map.reads", "category": "map", "label": "Map reads", "description":
          "Short or long reads are mapped to a reference: reads items from the library, or FASTQ / FASTA files on disk (gzipped or not; they stay where they are). The result is a new mapping in the library.",
          "inputs": [{"key": "reference", "label": "Reference", "docType": "dna_sequence", "min": 1, "max": 1},

@@ -34,7 +34,11 @@ async def remember_window(request: Request, call_next):
     if not _from_this_page(request):
         return JSONResponse(status_code=403, content={"detail": "Only Cladia's own window can use this server"})
     _window.set(request.headers.get("x-cladia-window"))
-    return await call_next(request)
+    response = await call_next(request)
+    # The page's files are checked for changes at every load: after an update the
+    # browser would otherwise keep using old copies
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 app.include_router(api_locks.router)
 app.include_router(api_exports.router)

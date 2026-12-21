@@ -655,7 +655,7 @@ function openCurateMenu(e) {
   if (doc && seqShown.mode !== "alignment") {
     const at = s ? s.c0 : seqView.caret;
     const whose = seqShown.mode === "sequences" ? ` ${seqShown.rowNames[seqShown.row]}` : "";
-    entries.push({ heading: can ? `Edit${whose}` : `Edit${whose} (unlock 🔒 first)` });
+    entries.push({ heading: `Edit${whose}` }, !can && canEdit() && ["Unlock to edit", () => setEditMode(true)]);
     if (!doc.data.protein) entries.push(
       ["Reverse complement the whole sequence", () => reverseComplement(null), !can],
       [at ? `Make position ${(at + 1).toLocaleString()} the origin` : "Make the cursor the origin (click a position first)",
@@ -667,13 +667,13 @@ function openCurateMenu(e) {
                   !can || !doc.features.length]);
   }
   if (seqShown.mode === "alignment") {
-    entries.push({ heading: can ? "Edit" : "Edit (unlock 🔒 first)" },
+    entries.push({ heading: "Edit" }, !can && canEdit() && ["Unlock to edit", () => setEditMode(true)],
       ["Remove the selected sequences", removeAlignmentRows, !can || !s?.wholeRows]);
   }
   if (ids.length || one?.trace) entries.push("-", { heading: "Saved at once" });
   if (ids.length) entries.push(
-    ["Circularize from overlap…", () => circularizeSelected(ids)],
-    ["Remove all annotations…", () => removeAnnotations(ids)],
+    canCircularize(ids) && ["Circularize from overlap…", () => circularizeSelected(ids)],
+    !doc || seqShown.mode !== "single" ? ["Remove annotations from every sequence…", () => removeAnnotations(ids)] : null,  // (one sequence: Delete all features, above)
     ["Import metadata from a table…", () => openMetaImport(ids)]);
   if (one?.kind === "sequence" && !one.parent) entries.push(["Import annotations or a data track…", () => pickAnnotations(one)]);
   if (one?.trace) entries.push(["Trim ends by quality…", () => trimRead(one)]);
@@ -692,7 +692,8 @@ function openTreeCurateMenu(e) {
   const can = treeEditable();
   const box = e.currentTarget.getBoundingClientRect();
   showMenu({ clientX: box.left, clientY: box.bottom + 2 }, [
-    { heading: can ? "Edit (saved at once)" : "Edit (unlock 🔒 first)" },
+    { heading: can ? "Edit (saved at once)" : "Edit" },
+    !can && !viewIds && ["Unlock to edit", () => setTreeEditMode(true)],
     !node ? ["Reroot (select a clade or tip first)", null, true]
       : [node.root ? "Reroot (the selection is the root)" : `Reroot on ${what}`, () => rerootTree(it, view.tipNames(node.index)), !can || node.root],
     !removing.length ? ["Remove tips (select them first)", null, true]
@@ -732,9 +733,9 @@ function openViewerMenu(e) {
   if (doc) {
     const can = editable();
     const at = s ? s.c0 : seqView.caret;
-    // one heading says what's being edited, or (read only) how to edit, instead of a note on every entry
+    // read only: the first entry unlocks it, the others stay greyed
     const whose = seqShown.mode === "sequences" ? ` ${seqShown.rowNames[seqShown.row]}` : "";
-    entries.push("-", { heading: can ? `Edit${whose}` : `Edit${whose} (switch to Editable first)` },
+    entries.push("-", { heading: `Edit${whose}` }, !can && canEdit() && ["Unlock to edit", () => setEditMode(true)],
       ["New feature from the selection…", () => openFeatureDialog("new", rowSelection()), !s || !can],
       ["Delete the features in the selection", () => deleteFeatures(featuresInSelection()),
        !can || !featuresInSelection().length],
@@ -875,7 +876,7 @@ async function takeLocks() {
   try {
     await api("POST", "/api/locks", { window: windowId, ids, dirty: hasUnsavedChanges() });
   } catch (e) {
-    toast(`${e.message}: read only here until that window is done with it (saved, or back to Read only)`, true);
+    toast(`${e.message}: read only here until that window is done with it (saved, or locked again)`, true);
     return false;
   }
   heldLocks = ids;
@@ -931,7 +932,7 @@ let lockHintAt = 0;
 function lockedHint() {
   if (Date.now() - lockHintAt < 4000) return;
   lockHintAt = Date.now();
-  toast("Read only: switch to Editable (top bar) to make changes");
+  toast("Read only: click the lock 🔒 in the bar to edit");
 }
 
 // The viewer shows the document as it is now
@@ -993,7 +994,7 @@ function renderEditButtons() {
   const lock = $("seq-lock");  // one toggle: closed lock = read only, open = editable
   lock.innerHTML = on ? ICONS.unlock : ICONS.lock;
   lock.classList.toggle("active", on);
-  lock.title = on ? "Editable: click to make it read only again" : "Read only: click to edit";
+  lock.title = on ? "Unlocked: click to lock it again (read only)" : "Read only: click to unlock it and edit";
   const star = changed || metadataDirty() ? " *" : "";
   // the title is the sequence viewer's only while it is the view shown (lock renewals call this on a timer)
   if ($("seqview").classList.contains("inactive") || seqShown?.mapping || seqShown?.graph || seqShown?.comparison) {

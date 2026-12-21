@@ -672,7 +672,7 @@ async function openGraphNodeMenu(e, node) {
   const names = [...graphView.chosen].map((n) => n.id);
   entries.push([several ? `Copy the ${several} selected names` : `Copy the name ${node.id}`, () => copyNodeNames(names.length ? names : [node.id])], "-");
   if (several) {
-    entries.push([`Export the ${several} selected nodes as a sequence…`, openGraphExport],
+    entries.push([`Save the ${several} selected nodes as a sequence…`, openGraphExport],
                  [`BLAST the ${several} selected nodes…`, () => openTool("blast")], "-");
   } else {
     entries.push([`BLAST node ${node.id}…`, () => openTool("blast")]);
@@ -902,7 +902,7 @@ function renderTreeEditButtons() {
   const on = treeEditable(), lock = $("tree-lock");
   lock.innerHTML = on ? ICONS.unlock : ICONS.lock;
   lock.classList.toggle("active", on);
-  lock.title = on ? "Editable: changes are saved at once; click to make it read only" : "Read only: click to edit";
+  lock.title = on ? "Unlocked: changes are saved at once; click to lock it again" : "Read only: click to unlock it and edit";
   lock.setAttribute("aria-label", on ? "Disable tree editing" : "Enable tree editing");
   lock.setAttribute("aria-pressed", String(on));
   lock.disabled = !!viewIds;
@@ -928,7 +928,7 @@ async function showTree(it) {
   renderTreeControls();
   treeView?.resize();
   const key = `${it.id}:${it.mtime}`;
-  if (treeKey === key) return renderFigureSwitch();
+  if (treeKey === key) { findTips(false); return renderFigureSwitch(); }  // (the title too: another item was shown since)
   treeKey = key;
   const [{ nodes }] = await Promise.all([api("GET", `/api/tree/${it.id}`), loadTreeLayout()]);
   if (treeKey !== key) return;
@@ -1006,7 +1006,8 @@ function openTreeMenu(e, node) {
   const removing = tipsToRemove(node);
   const can = treeEditable();
   showMenu(e, [
-    { heading: can ? "Edit (saved at once)" : "Edit (unlock 🔒 first)" },
+    { heading: can ? "Edit (saved at once)" : "Edit" },
+    !can && !viewIds && ["Unlock to edit", () => setTreeEditMode(true)],
     [node.root ? "Reroot (this is the root)" : `Reroot on ${what}`, () => rerootTree(it, names), !can || node.root],
     [removing.length === 1 ? `Remove the tip “${removing[0]}”` : `Remove the ${removing.length} selected tips`,
       () => pruneTree(it, removing), !can || (node.root && !view.selectedTipNames().length)],
@@ -1045,6 +1046,13 @@ function findTipsStep(step) {
 // ── Export ───────────────────────────────────────────────────────────────
 // The only way files leave Cladia. Several items go into one file.
 const exportable = () => selected.map(itemById).filter((it) => it && !it.missing);
+// Results, reads and figures are exported from their own view; trees, a graph and a VCF don't share a file with other kinds
+function canExport(chosen) {
+  const kinds = new Set(chosen.map((it) => it.kind));
+  if (["blast", "primers", "reads", "item_list", "figure"].some((kind) => kinds.has(kind))) return false;
+  if (kinds.has("graph") || kinds.has("variants")) return chosen.length === 1;
+  return !kinds.has("tree") || kinds.size === 1;
+}
 
 function openExport() {
   const chosen = exportable();

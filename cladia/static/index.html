@@ -28,6 +28,7 @@
       <p id="folder-empty" class="muted" hidden>No matching folders.</p>
       <hr>
       <button id="folder-new" type="button" title="A new folder in the one shown; drop items here to put them in it"></button>
+      <button id="folder-trash" type="button" title="Deleted items, to restore or delete for good (Settings › Storage)">Trash…</button>
     </div>
     <div id="filter-row">
       <input autocomplete="off" id="filter" type="search" placeholder="Search all folders">
@@ -669,8 +670,8 @@
       </div>
       <div class="tab-panel" data-tab="space">
       <fieldset>
-        <legend>Project ZIP</legend>
-        <p class="muted">Share the entire saved library, folders and attached results. External read files,
+        <legend>Backup and sharing</legend>
+        <p class="muted">A project ZIP holds the entire saved library, folders and attached results: keep one as a backup, or give it to a colleague. External read files,
           tools, databases, settings and job logs are not included.</p>
         <label class="check"><input type="checkbox" id="project-history"> Include saved versions</label>
         <label class="check"><input type="checkbox" id="project-trash"> Include Trash</label>
@@ -757,7 +758,7 @@
 
   <dialog id="graph-export-dialog" class="tool-dialog">
     <form autocomplete="off" method="dialog">
-      <h3>Export the selected nodes as a sequence</h3>
+      <h3>Save the selected nodes as a sequence</h3>
       <p class="muted" id="graph-export-what"></p>
       <label>Name
         <input autocomplete="off" name="name" required>
@@ -778,7 +779,7 @@
       <p class="error" hidden></p>
       <div class="actions">
         <button value="cancel" class="secondary" formnovalidate>Cancel</button>
-        <button value="run">Export</button>
+        <button value="run">Save</button>
       </div>
     </form>
   </dialog>
@@ -809,7 +810,7 @@
       <h3>Genetic code of the sequence</h3>
       <p class="muted">Saved in the sequence as <i>/transl_table</i> on each of its <span id="code-cds"></span>
         CDSs, as GenBank stores it; their stored translations are updated when you save.
-        (The Code menu in the bar only changes what is shown.)</p>
+        (The genetic code under Show ▾ only changes what is shown.)</p>
       <label>Genetic code
         <select name="code"></select>
       </label>

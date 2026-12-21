@@ -62,7 +62,7 @@ items keep their current names; use Rename to change an older suffixed name.
   description says what was kept, e.g. "bases 19-697 of 795". Opened, a read
   shows its trace (the four dye curves, each base's under its letter) and quality
   bars above the bases, zoomed in at its start; zoomed out, only the qualities.
-  Fix a doubtful base by typing over it (Editable): the trace stays; adding or
+  Fix a doubtful base by typing over it (unlocked): the trace stays; adding or
   removing bases hides it, as it no longer lines up. Right-click a read, *Trim
   ends by quality…*, to trim it again with another limit (0 = the whole read;
   edits made since are lost). Reads stay sequences of their own: they can't go
@@ -155,7 +155,7 @@ items keep their current names; use Rename to change an older suffixed name.
   and stored as protein. They're shown in Clustal colours (hydrophobic blue,
   positive red, negative magenta, polar green, C pink, G orange, P yellow,
   aromatic cyan), linear only, without a complementary strand, translations or
-  genetic code; Find looks for the motif as written; Editable accepts amino acid
+  genetic code; Find looks for the motif as written; unlocked, it accepts amino acid
   letters. Protein alignments work like DNA ones (MAFFT, trees with protein
   models, gap editing). Annotation and Map reads take DNA only. The side panel's
   **Properties** tab (shown while a protein is open) gives its molecular weight,
@@ -173,7 +173,8 @@ items keep their current names; use Rename to change an older suffixed name.
   and searches faster, not BLAST), *BLAST databases*, *Submitters* (see below) and
   *Storage* (what Cladia's files take, with buttons to delete old job logs and old tool
   images; the trash, to restore or delete what you deleted).
-  *Tools* shows a compact grid of tool names, grouped by type. **Manage…** opens details, settings,
+  *Tools* shows a compact grid of tool names, grouped by type. The button beside each
+  (**Install…**, **Manage…**, or **Details…** for a built-in one) opens details, settings,
   measured footprints or installation estimates, and the actions (install, update or uninstall an
   optional tool). Shared dependencies and local databases are identified separately;
   online and in-app tools need no separate tool download.
@@ -302,9 +303,9 @@ items keep their current names; use Rename to change an older suffixed name.
   CDSs you didn't touch keep theirs as they were.
 - **New window** opens the selection (a sequence, a list, several sequences or an
   alignment) in a second window, to see two things side by side. It edits like
-  the main window. One window edits an item at a time: while it is Editable in
-  one window (or has unsaved changes there), another window showing it can't be
-  switched to Editable, nor rename, sort, annotate or delete it; when it's saved,
+  the main window. One window edits an item at a time: while it is unlocked in
+  one window (or has unsaved changes there), another window showing it can't
+  unlock it, nor rename, sort, annotate or delete it; when it's saved,
   the other windows show the change at once. Closing the main window closes the
   others; if any window has unsaved changes, Cladia asks first (and so does
   closing that window).
@@ -312,8 +313,8 @@ items keep their current names; use Rename to change an older suffixed name.
   Enter keeps it, Esc cancels. A sequence's record is renamed too (its LOCUS name;
   spaces become `_`), so the new name is what Export writes. Lists, alignments and
   trees only change their name in the list.
-- **Metadata** (in the viewer toolbar, or right-click > Metadata) shows
-  its details and recorded provenance. For a sequence, switch to **Editable** to change
+- **Metadata** (the side panel's tab at the right edge) shows an item's
+  details and recorded provenance. For a sequence, click the **lock** 🔒 to change
   the record's header: description (DEFINITION), organism/species (ORGANISM and
   the source's `/organism`), accession (ACCESSION; with or without version) and
   the source's strain, isolate, location, collection date, host and organelle
@@ -352,7 +353,7 @@ items keep their current names; use Rename to change an older suffixed name.
 - **Hovering an item** in the list shows a card: for a sequence its organism,
   description, length, topology, features and accession; for a list or alignment
   how many sequences, their lengths and organisms; for a tree its tips; for a mapping
-  its numbers. The **Filter** box also finds sequences by organism, description and accession,
+  its numbers. The **Search all folders** box also finds sequences by organism, description and accession,
   and alignments by the names, organisms and descriptions of their rows.
 - **Show ▾ › Names** (bar above the viewer) chooses what the viewer's names column shows:
   any of name, organism and description, joined by " | " (also in the identity
@@ -364,8 +365,9 @@ items keep their current names; use Rename to change an older suffixed name.
   FASTA header ("name description [Organism]"); alignment rows made by MAFFT take
   them from the sequence they came from.
 - **Delete** (or the Delete key in the list) moves Cladia's copy to the **trash**,
-  after asking. The files you imported from are not affected. *Settings > Storage*
-  lists the trash (what, where it was, when, its size): tick items to *Restore*
+  after asking. The files you imported from are not affected. **Trash…** (in the folder menu at
+  the top of the list, or right-click on the list's empty space; it is in *Settings > Storage*)
+  lists it (what, where it was, when, its size): tick items to *Restore*
   them (back in the folder they were in; sequences deleted from a list come back
   beside it, as a sequence or a list of them) or *Delete for good*; *Empty the
   trash* deletes everything in it.
@@ -445,7 +447,7 @@ items keep their current names; use Rename to change an older suffixed name.
   *organism* · description, or what kind of item it is), and the controls in groups,
   always in this order: **Zoom** (−, +, fit all, fit the selection), **Edit** (the
   lock: read only / editable; Save; ↶ ↷; **Curate ▾** for changes to the whole
-  item), **Find**, and **View** (Circular | Linear; *Show ▾*: features,
+  item; locked, it offers *Unlock to edit*), **Find**, and **View** (Circular | Linear; *Show ▾*: features,
   translations, complementary strand, a tick for each feature type with its colour
   and count, the names column's fields, composition and data tracks, the genetic
   code). **Figure ▾** at the right makes or opens figures of what is shown. Groups
@@ -465,8 +467,8 @@ items keep their current names; use Rename to change an older suffixed name.
     Copy, *New feature* (a `join`), pasting it into the list as a new sequence,
     typing over it and deleting it work on it (typed bases go before the origin). A linear sequence can be shown as a circle too: its ends are marked
     with a red break and the centre says "linear sequence".
-  - **Right-click on the viewer**: Copy, *New feature from the selection*, and (in
-    Editable mode, undoable) *Reverse complement the selection* / *the whole
+  - **Right-click on the viewer**: Copy, *New feature from the selection*, and (unlocked,
+    undoable) *Reverse complement the selection* / *the whole
     sequence* (features inside it turn round with it), *Make position N the origin* (the cursor or the
     selection's start becomes position 1; features across the new origin become
     joins), *Mark as a circular / linear sequence* (saved in the GenBank file) and
@@ -505,7 +507,7 @@ items keep their current names; use Rename to change an older suffixed name.
     (including accessions) or a feature by name. Names match without regard to case;
     Enter or ▶ for the next match, Shift+Enter or ◀ for the previous. Ctrl+F goes
     to the search box of what is shown (also a tree's, the BLAST filter); from the
-    list, to the list's filter.
+    list, to the list's search box.
   - **Copy** (or Ctrl+C) copies the selection: the bases alone (no name, no gaps)
     of one sequence, one row of a list or alignment, or the consensus; FASTA for
     several rows. **Extract** (alignments) makes the selected block a new
@@ -555,7 +557,7 @@ Only the tabs that apply to what is shown appear.
   alignment's rows or a comparison's genomes too). Click a row to select the feature
   in the viewer, and the other way round; Ctrl+click and Shift+click select several.
   Filter by text or type, sort by a header, choose columns in *Columns ▾*. When the
-  sequence is editable, double-click a cell to change the name, type, start, end,
+  sequence is unlocked, double-click a cell to change the name, type, start, end,
   strand, gene, product, note or location; *Set…* changes a field on all selected
   rows, *Delete* removes them, **+ Feature** adds one from the viewer's selection.
   These are ordinary edits: Ctrl+Z undoes them and Save saves them. *Copy* and
@@ -563,9 +565,9 @@ Only the tabs that apply to what is shown appear.
 - **Metadata** (one item selected): description, organism, accession, strain and the
   other source fields, saved with Save; where a result came from (job, inputs, log);
   **View saved versions**; a mapping's **Summary**.
-- **Checks** (editable sequences): what GenBank would reject or question (CDS frame,
+- **Checks** (one sequence): what GenBank would reject or question (CDS frame,
   start, stop and internal stops, missing products, genes without a name, features
-  outside the sequence, qualifiers that aren't GenBank's…). Click a problem to go to
+  outside the sequence, qualifiers that aren't GenBank's, together in one line…). Click a problem to go to
   its feature; rows with errors are red in the Annotations table. *Export for
   GenBank…* writes the `.tbl`, `.fsa` and, with a submitter, the `.sbt`; *Validate
   with NCBI* runs NCBI's table2asn on them as a job and shows its messages.
@@ -588,11 +590,11 @@ sequence rows, mappings, graph tracks and proteins do not offer these tracks.
 
 ## Editing sequences and alignments
 
-- **Read only / Editable**: everything opens read only;
-  switch to **Editable** in the bar to make changes. Showing something else locks
+- **The lock**: everything opens read only; click the **lock** 🔒 in the bar
+  (or *Unlock to edit* in *Curate ▾* or the right-click menu) to make changes. Showing something else locks
   it again. Unsaved changes can still be saved after locking. Double-clicking a
   feature while read only shows its details without changing anything.
-- **Editing several sequences** (a list or several selected, Editable): each row
+- **Editing several sequences** (a list or several selected, unlocked): each row
   edits as one sequence does; the row with the cursor, or the one a selection is
   in, is the one edited (the right-click menu says which). Undo and redo go back
   through the last edits whichever row they were in; **Save** saves every changed
@@ -611,7 +613,7 @@ sequence rows, mappings, graph tracks and proteins do not offer these tracks.
   Right-click: *Delete the features in the selection* (those wholly inside it) or
   *Delete all features* (undoable, saved with Save). A CDS
   whose DNA changed gets a new `/translation` when saved.
-- **Gap editing** (an alignment, Editable): click in a row to place the cursor (the
+- **Gap editing** (an alignment, unlocked): click in a row to place the cursor (the
   arrow keys move it, also up and down), or select a block. **Space** or **-**
   pushes the block (or the bases after the cursor, up to the next gap) one column
   right; **Backspace** pulls it left into the gap before it; **Delete** removes the
@@ -662,8 +664,8 @@ optional outgroup (neighbour-joining).
 
 **Removing tips from a tree**: select tips, then *Curate ▾ › Remove the selected
 tips* (or right-click). It is saved like rerooting, so ↶ / Ctrl+Z undoes it; a tree
-keeps at least three tips. **Removing sequences from an alignment**: switch to
-Editable, select whole rows by their names and press Delete.
+keeps at least three tips. **Removing sequences from an alignment**: click
+the lock, select whole rows by their names and press Delete.
 
 **Alignment variants** (SNP and small-indel detection against a reference row of
 a nucleotide alignment) is built in: it needs nothing downloaded.
@@ -673,7 +675,7 @@ side tab and **Variant matrix** view to inspect, filter and export calls.
 Alignment edits make attached calls stale until detection is rerun. Terminal
 gaps and ambiguous bases are missing calls rather than inferred variants.
 
-Krait saves repeat loci as `repeat_region` features, either on the selected
+Krait (**Annotate ▸ Microsatellites**) saves repeat loci as `repeat_region` features, either on the selected
 sequence with saved history or as a copy. It does not genotype samples or scan
 repeats crossing the circular origin. Its four searches: perfect SSRs (pytrf
 `findstr`, a minimum number of repeats per motif length), compound SSRs (perfect
@@ -860,7 +862,8 @@ genotype 0.
     Long reads use their matching minimap2 preset and each file maps independently
     (FASTA or FASTQ, optionally gzipped). Minimap2 2.31 uses `map-ont` for noisy Nanopore reads and offers
     `lr:hq` for high-accuracy Nanopore reads (Q20+, roughly 99% accuracy or better).
-    The dialog initially chooses high-accuracy Nanopore, then remembers your choice. End extension is available for Illumina
+    Reads chosen from the library set short or long reads by themselves; otherwise the
+    dialog starts with high-accuracy Nanopore, then remembers your choice. End extension is available for Illumina
     and HiFi. Raw Nanopore/CLR consensus needs indel checks and suitable polishing.
     Illumina reads (FASTQ, `.fastq.gz` or not) are mapped to a
     sequence in the list. Pick any number of files (*Choose files…*, or paste their
@@ -1046,7 +1049,7 @@ genotype 0.
 ## Sharing projects and recovering saved work
 
 
-Open **Settings → Storage → Project ZIP**. **Export project ZIP…** packages the
+Open **Settings → Storage → Backup and sharing**. **Export project ZIP…** packages the
 entire saved library, folders, annotations, provenance, and attached files
 (kept BAM/index files, reads lanes, traces, graph hits, comparison alignments and
 figure settings). Saved versions and Trash are optional. Save or undo unsaved

@@ -50,7 +50,7 @@ function inputSpec(slot) {
   const noun = slot.docType === "alignment_or_sequence" ? "alignment or sequence" : slot.docType === "alignment" ? "alignment"
     : slot.docType === "annotated_sequence" ? "annotated reference"
     : slot.docType === "blast_queries" ? "query sequence"
-    : slot.docType === "dna_sequence" ? "genome" : slot.docType === "sanger_read" ? "Sanger read" : "sequence";
+    : slot.docType === "dna_sequence" ? "DNA sequence" : slot.docType === "sanger_read" ? "Sanger read" : "sequence";
   return { label: slot.label, noun, kinds, min: slot.min, max: slot.max,
     single: slot.max === 1, accepts: slot.docType === "annotated_sequence" ? (it) => noProtein(it) || (!it.features ? "without annotations" : null)
       : slot.docType === "dna_sequence" ? noProtein
@@ -67,6 +67,7 @@ async function registeredTools() {
 let toolEngineCatalog = [];
 let toolEnginesPromise = null;
 let toolStoragePromise = null;
+let toolTypeToOpen = null;  // the group Settings › Tools unfolds next (from a tool dialog's link)
 
 function toolStorageText(storage) {
   if (!storage) return "Disk size not reported";
@@ -86,6 +87,7 @@ async function renderToolEngines() {
     const catalog = await toolEnginesPromise;
     toolEngineCatalog = catalog;
     const expanded = new Set([...host.querySelectorAll("details[open]")].map(e => e.dataset.type));
+    if (toolTypeToOpen) { expanded.add(toolTypeToOpen); toolTypeToOpen = null; }
     host.replaceChildren();
     const sorted = [...catalog].sort((a, b) => a.typeOrder - b.typeOrder || a.type.localeCompare(b.type) || a.label.localeCompare(b.label));
     let lastType = null, group = null, cards = null;
@@ -103,8 +105,8 @@ async function renderToolEngines() {
       const title = document.createElement("strong"); title.textContent = engine.label;
       title.title = `${engine.type} · ${engine.blurb}`;
       const action = document.createElement("button"); action.type = "button"; action.className = "secondary";
-      action.textContent = engine.outdated ? "Update…" : engine.installed ? "Manage…" : "Install";
-      action.setAttribute("aria-label", `${engine.outdated ? "Update" : engine.installed ? "Manage" : "Install"} ${engine.label}`);
+      action.textContent = engine.outdated ? "Update…" : engine.builtin ? "Details…" : engine.installed ? "Manage…" : "Install…";
+      action.setAttribute("aria-label", `${action.textContent.replace("…", "")} ${engine.label}`);
       action.onclick = () => openToolEngineDetails(engine.id);
       row.append(title, action); cards.append(row);
     }
@@ -272,7 +274,9 @@ function makeRegisteredDialog(category) {
   const cancel = document.createElement("button"); cancel.value = "cancel"; cancel.className = "secondary";
   cancel.formNoValidate = true; cancel.textContent = "Cancel";
   const run = document.createElement("button"); run.value = "run"; run.textContent = category.label;
-  actions.append(cancel, run); main.append(navigation, content); form.append(heading, main, error, actions);
+  actions.append(cancel, run); main.append(navigation, content); 
+  const more = document.createElement("p"); more.className = "muted tool-more"; more.hidden = true;
+  form.append(heading, main, more, error, actions);
   dialog.append(form); document.body.append(dialog);
   form.addEventListener("submit", (event) => submitRegisteredTool(form, event));
   form.addEventListener("input", (event) => {
@@ -284,7 +288,38 @@ function makeRegisteredDialog(category) {
     for (const slot of form._operation?.inputs || []) previewRegisteredFiles(form, slot);
   });
   form.addEventListener("change", () => renderResultDestination(form));
-  return { dialog, form, navigation, content, run, error };
+  return { dialog, form, navigation, content, run, error, more };
+}
+
+// "You can also install: …" under a dialog: the category's optional programs not installed yet
+async function renderInstallable(category, operations, { dialog, more }) {
+  more.hidden = true;
+  let catalog;
+  try {
+    toolEnginesPromise ??= api("GET", "/api/tool-engines").catch((e) => { toolEnginesPromise = null; throw e; });
+    catalog = await toolEnginesPromise;
+  } catch (e) { return; }  // only a hint
+  const missing = catalog.filter((engine) => engine.type === category.label && !engine.installed);
+  if (!missing.length) return;
+  const here = new Set(operations.map((o) => o.label));  // what it does, when no tab says it yet
+  const names = missing.map((engine) => (here.has(engine.operation) ? engine.label : `${engine.label} (${engine.operation})`));
+  const link = document.createElement("a"); link.href = "#"; link.textContent = "Settings › Tools";
+  link.onclick = (event) => { event.preventDefault(); dialog.close(); openSettings("tools", category.label); };
+  more.replaceChildren(`You can also install: ${names.join(", ")}. `, link);
+  more.hidden = false;
+}
+
+// Reads from the library say what they are: the read type follows them when they are chosen
+function matchReadType(form) {
+  const field = form.querySelector('.registered-engine-options [name="read_type"]');
+  const ids = (form._fileInputs?.read_files?.value || "").split("\n").filter((v) => v.startsWith("item:")).map((v) => v.slice(5));
+  const key = ids.join();
+  if (!field || !key || form._readsTyped === key) return;
+  const facts = ids.map((id) => rowFacts[id]);
+  if (facts.some((f) => !f)) return;
+  form._readsTyped = key;
+  if (facts.every((f) => !f.long)) field.value = "illumina";
+  else if (facts.every((f) => f.long) && field.value === "illumina") field.value = "ont_hq";
 }
 
 function registeredName(form) {
@@ -321,6 +356,7 @@ function registeredName(form) {
 
 function updateRegisteredForm(form) {
   if (!form._operation) return;
+  matchReadType(form);
   const queries = form._specialInputs?.queries;
   const queryType = queries?.length ? (seqView?.protein && queries[0].sequence ? "protein" : "dna")
     : form._pickers?.queries?.leafItems().length && form._pickers.queries.leafItems().every((it) => it.protein) ? "protein" : "dna";
@@ -421,7 +457,7 @@ async function refreshInputChoices(form) {
 
 function renderOption(spec, value) {
   const label = document.createElement("label");
-  label.className = spec.type === "bool" ? "check" : "";
+  label.className = spec.type === "bool" ? "check" : spec.width || "";  // width: "half" or "third", beside the next
   let field;
   if (spec.type === "choice") {
     field = document.createElement("select");
@@ -555,7 +591,7 @@ function renderRegisteredNcbiSearch(form, host, slot) {
 
 function renderRegisteredOperation(form, registry, operation, previous = {}) {
   rememberRegisteredEngine(form);
-  form._operation = operation; form._engine = null;
+  form._operation = operation; form._engine = null; form._readsTyped = null;
   form.querySelector(".actions button[value=run]").textContent = operation.action || form.closest("dialog").querySelector("h3").textContent;
   const content = form.querySelector(".registered-content"); content.replaceChildren();
   if (form._groupOperations?.length > 1) {
@@ -579,6 +615,9 @@ function renderRegisteredOperation(form, registry, operation, previous = {}) {
     const fieldset = document.createElement("fieldset");
     const legend = document.createElement("legend"); legend.textContent = slot.label;
     const host = document.createElement("div"); fieldset.append(legend, host); content.append(fieldset);
+    if (!["accessions", "ncbi_search", "text", "file_paths"].includes(slot.docType)) {  // a picker has its own box and label
+      fieldset.className = "plain"; legend.remove();
+    }
     if (slot.docType === "accessions") {
       const textarea = document.createElement("textarea"); textarea.name = slot.key; textarea.rows = 5;
       textarea.placeholder = "NC_001677\nMK000001.1, PX399654";
@@ -631,8 +670,7 @@ function renderRegisteredOperation(form, registry, operation, previous = {}) {
       const switcher = document.createElement("div"); switcher.className = "segmented reads-from";
       switcher.innerHTML = `<button type="button" data-from="library">From the library</button><button type="button" data-from="disk">From disk</button>`;
       const libraryHost = document.createElement("div"), diskHost = document.createElement("div");
-      const picker = new ToolPicker(libraryHost, { label: "Reads items", noun: "reads", kinds: ["reads"], min: slot.min, max: slot.max,
-        accepts: (it) => (it.read_files?.length ? null : "its read files were deleted") }, { onChange: changed });
+      const picker = new ToolPicker(libraryHost, { ...READS_INPUT, min: slot.min, max: slot.max }, { onChange: changed });
       if (fromItems.length) picker.set(fromItems.filter((id) => itemById(id)));
       else picker.fillFromSelection();
       const textarea = document.createElement("textarea"); textarea.name = slot.key; textarea.rows = 4;
@@ -691,10 +729,10 @@ function renderRegisteredOperation(form, registry, operation, previous = {}) {
     } else {
       picker.fillFromSelection();
       if (slot.max === 1 && !picker.value) {
-        const first = items.find((it) => !it.missing && inputSpec(slot).kinds.includes(it.kind) &&
+        const fitting = items.filter((it) => !it.missing && inputSpec(slot).kinds.includes(it.kind) &&
           !slotReason(inputSpec(slot), it) && (slot.docType !== "annotated_sequence" ||
             !form._pickers.sequences?.ids().includes(it.id)));
-        if (first) picker.set([first.id]);
+        if (fitting.length === 1) picker.set([fitting[0].id]);  // with several, the user says which
       }
     }
     if (slot.preview === "sanger_samples") {
@@ -704,7 +742,7 @@ function renderRegisteredOperation(form, registry, operation, previous = {}) {
   }
   if (operation.presets === "primer_pairs") loadPrimerSources(form);
   const engineSection = document.createElement("div"); engineSection.className = "registered-engine";
-  const engineLabel = document.createElement("label"); engineLabel.textContent = "Engine";
+  const engineLabel = document.createElement("label"); engineLabel.textContent = "Program";
   const engines = registry.engines.filter((e) => e.supports.includes(operation.id));
   if (operation.engineTabs) {
     const tabs = document.createElement("div"); tabs.className = "tabs engine-tabs";
@@ -739,6 +777,7 @@ function renderRegisteredOperation(form, registry, operation, previous = {}) {
   const blurb = document.createElement("p"); blurb.className = "muted registered-blurb";
   const options = document.createElement("div"); options.className = "registered-engine-options";
   if (!operation.engineTabs) engineSection.append(engineLabel);
+  blurb.hidden = engines.length === 1;  // the operation's own text says it
   engineSection.append(blurb, options); content.append(engineSection);
   let output;
   if (operation.outputMode === "update") {
@@ -813,7 +852,7 @@ async function openRegisteredCategory(categoryId) {
     const matches = operations.filter(selectedFitsOperation);
     const last = toolMemory(`operation.${categoryId}`);
     const initial = matches.length === 1 ? matches[0] : operations.find((o) => o.id === last) || operations[0];
-    navigation.hidden = groups.size === 1 && !!initial.engineTabs;
+    navigation.hidden = groups.size === 1;  // a single tab says nothing
     const activate = (operation) => {
       const previous = { ...Object.fromEntries(Object.entries(form._pickers || {}).map(([key, p]) => [key, p.ids()])),
         ...Object.fromEntries(Object.entries(form._fileInputs || {}).map(([key, field]) => [key, field.value.split(/\r?\n/)])),
@@ -839,6 +878,7 @@ async function openRegisteredCategory(categoryId) {
     }
     form._pickers = {}; form._operation = null; form._engine = null;
     activate(initial); error.hidden = true;
+    renderInstallable(category, operations, registeredDialogs.get(categoryId));
     const toolbar = $("toolbar");
     const top = toolbar.getBoundingClientRect().height ? toolbar.getBoundingClientRect().bottom + 8 : 8;
     dialog.style.setProperty("--tool-dialog-top", `${Math.min(top, window.innerHeight - 80)}px`);

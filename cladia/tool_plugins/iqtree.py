@@ -21,7 +21,7 @@ ENGINE = {
         {"key": "bootstrap", "label": "Ultrafast bootstrap (1000 replicates)", "type": "bool", "default": True},
         {"key": "outgroup", "label": "Outgroup", "type": "choice", "default": "",
          "choices": [{"value": "", "label": "None (unrooted)"}], "choicesFrom": {"slot": "alignment", "kind": "alignment_rows"}},
-        {"key": "threads", "label": "Threads", "type": "text", "default": "AUTO",
+        {"key": "threads", "label": "Threads", "type": "text", "default": "AUTO", "advanced": True,
          "help": "AUTO chooses from the alignment size; or enter a number."},
     ],
 }

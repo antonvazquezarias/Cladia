@@ -144,10 +144,20 @@ def focus_existing():
     return True
 
 
+PORT = 28417  # always the same: the browser keeps the page's choices per address, port included
+
+
 def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Cladia's usual port, or any free one while another program has it."""
+    for port in (PORT, 0):
+        with socket.socket() as s:
+            if os.name != "nt":  # a port just closed can be used again (Windows allows it anyway)
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return s.getsockname()[1]
 
 
 def start_server(port):
@@ -180,7 +190,7 @@ def start_server(port):
 def main():
     parser = argparse.ArgumentParser(prog="cladia")
     parser.add_argument("--browser", action="store_true", help="open in the web browser instead of an app window")
-    parser.add_argument("--port", type=int, default=0, help="port for the local server (default: any free port)")
+    parser.add_argument("--port", type=int, default=0, help=f"port for the local server (default: {PORT}, or a free one)")
     args = parser.parse_args()
 
     if config.DATA_DIR == config.LEGACY_DATA_DIR and config.DEFAULT_DATA_DIR != config.LEGACY_DATA_DIR:

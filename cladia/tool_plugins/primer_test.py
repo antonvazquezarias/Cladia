@@ -9,8 +9,8 @@ ENGINE = {
     "id": "primer_test", "label": "In-silico PCR", "blurb": "Check primer binding and possible products on DNA sequences.",
     "supports": ["primers.test"], "order": 10, "lane": "pcr", "cores": 0, "jobKind": "pcr",
     "options": [
-        {"key": "product_min", "label": "Product min", "type": "int", "default": 50, "min": 20, "max": 20000},
-        {"key": "product_max", "label": "Product max", "type": "int", "default": 2000, "min": 20, "max": 20000},
+        {"key": "product_min", "label": "Shortest product (bp)", "width": "half", "type": "int", "default": 50, "min": 20, "max": 20000},
+        {"key": "product_max", "label": "Longest product (bp)", "width": "half", "type": "int", "default": 2000, "min": 20, "max": 20000},
         {"key": "mismatches", "label": "Mismatches allowed", "type": "int", "default": 0, "min": 0, "max": 5},
         {"key": "three_prime", "label": "Of them, in each primer's last 5 bases (3′ end)",
          "type": "choice", "default": 1, "choices": [

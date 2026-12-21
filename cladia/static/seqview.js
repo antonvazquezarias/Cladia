@@ -660,6 +660,8 @@ function fitText(ctx, text, room) {
     resize() {
       this.cancelNavigation();
       const middle = this.middleColumn();
+      // showing it whole: it stays whole (the side panel opening would cut it otherwise)
+      const whole = this.length && !this.circularMap && this.charWidth <= this.minCharWidth() * 1.001;
       const dpr = window.devicePixelRatio || 1;
       this.width = this.container.clientWidth;
       this.height = this.container.clientHeight;
@@ -676,7 +678,8 @@ function fitText(ctx, text, room) {
       this.dpr = dpr;
       this.overview = null;
       this.charWidth = Math.max(this.charWidth, this.minCharWidth());
-      if (middle !== null && Number.isFinite(middle)) this.centerOn(middle, false);
+      if (whole) { this.charWidth = this.minCharWidth(); this.scrollX = -EDGE; }
+      else if (middle !== null && Number.isFinite(middle)) this.centerOn(middle, false);
       this.draw();
     }
 

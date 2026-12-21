@@ -5,6 +5,7 @@ A problem is {feature, severity, code, message}: `feature` is the index into the
 data's features (None for the sequence), severity "error" (NCBI will reject it)
 or "warning" (worth a look). Nothing is changed here."""
 import re
+from collections import Counter
 
 from Bio.Data import CodonTable
 from Bio.Seq import Seq
@@ -73,7 +74,7 @@ def check(data):
         problems.append(_problem(None, "error", "empty", "The sequence is empty"))
 
     genes = [f for f in features if f.get("type") == "gene"]
-    seen = set()
+    seen, unknown = set(), Counter()
     for i, f in enumerate(features):
         kind, name = f.get("type"), f.get("name") or f.get("type")
         notes = f.get("notes") or {}
@@ -87,11 +88,7 @@ def check(data):
                 problems.append(_problem(i, "warning", "cladia-note",
                                          "A note written by Cladia (where the feature came from): remove it before submitting"))
                 break
-        unknown = sorted(k for k in notes if k not in QUALIFIERS and k not in OWN_QUALIFIERS)
-        if unknown:
-            problems.append(_problem(i, "warning", "qualifier", f"{name}: {', '.join('/' + k for k in unknown)} "
-                                     f"{'is' if len(unknown) == 1 else 'are'} not GenBank qualifier{'' if len(unknown) == 1 else 's'} "
-                                     "(left out of the export)"))
+        unknown.update(k for k in notes if k not in QUALIFIERS and k not in OWN_QUALIFIERS)
         if (kind, f.get("strand"), tuple((p["start"], p["end"]) for p in _parts(f))) in seen:
             problems.append(_problem(i, "warning", "duplicate", f"{name}: another {kind} feature has exactly the same place"))
         seen.add((kind, f.get("strand"), tuple((p["start"], p["end"]) for p in _parts(f))))
@@ -103,7 +100,7 @@ def check(data):
         elif kind in RNA_TYPES:
             product = _first(notes, "product")
             if not product:
-                problems.append(_problem(i, "error", "product", f"{name}: no /product"))
+                problems.append(_problem(i, "error", "product", f"{name} ({kind}): no /product"))
             elif kind == "tRNA" and not TRNA_PRODUCT.match(product):
                 problems.append(_problem(i, "warning", "trna-name", f"{name}: a tRNA product is written tRNA-Xxx (e.g. tRNA-Met)"))
         elif kind == "gene":
@@ -111,6 +108,9 @@ def check(data):
                 problems.append(_problem(i, "error", "gene-name", f"{name}: a gene needs /gene or /locus_tag"))
             if not any(g.get("type") in ("CDS", *RNA_TYPES) and _overlap(f, g) for g in features):
                 problems.append(_problem(i, "warning", "gene-alone", f"{name}: no CDS or RNA under this gene"))
+    if unknown:  # one line for the sequence: the export leaves them out, so there is nothing to mend in each feature
+        problems.append(_problem(None, "warning", "qualifier", "Not GenBank qualifiers, left out of the export: " + ", ".join(
+            f"/{k} (in {n} feature{'' if n == 1 else 's'})" for k, n in sorted(unknown.items()))))
     return problems
 
 
@@ -136,7 +136,7 @@ def _check_cds(i, f, name, notes, data, code):
             more = f" (and {len(internal) - 1} more)" if len(internal) > 1 else ""
             out.append(_problem(i, "error", "cds-internal-stop", f"{name}: stop codon inside, at codon {internal[0]}{more}"))
     if not _first(notes, "product"):
-        out.append(_problem(i, "error", "product", f"{name}: no /product"))
+        out.append(_problem(i, "error", "product", f"{name} (CDS): no /product"))
     return out
 
 

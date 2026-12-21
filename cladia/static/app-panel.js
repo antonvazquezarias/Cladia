@@ -564,7 +564,7 @@ function atUpdateActions() {
     : !m ? "" : n === m ? `${m.toLocaleString()} feature${m === 1 ? "" : "s"}` : `${n.toLocaleString()} of ${m.toLocaleString()} features`;
   const can = at.sources.some((s) => s.editable) && editable();
   $("at-set").disabled = $("at-delete").disabled = !can;
-  $("at-set").title = $("at-delete").title = can ? "" : "Switch to Editable first (the Edit group in the bar)";
+  $("at-set").title = $("at-delete").title = can ? "" : "Unlock it first (🔒 in the bar)";
 }
 
 // Which rows are selected: the classes of the rows built (not rebuilt: a double-click needs its row to stay)
@@ -709,7 +709,7 @@ $("at-csv").onclick = () => {
 // then the viewer is drawn from the documents again (refreshSingle), as after any edit.
 function atNeedEditable() {
   if (editable() && at.sources.some((s) => s.editable)) return true;
-  toast("Switch to Editable first (the Edit group in the bar)", true);
+  toast("Read only: click the lock 🔒 in the bar to edit", true);
   return false;
 }
 

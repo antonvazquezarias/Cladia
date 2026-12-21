@@ -13,6 +13,10 @@ const TOOL_INPUTS = {
   },
 };
 
+// Reads items, where a tool takes read files (Map reads, Organelle from reads)
+const READS_INPUT = { label: "Reads items", noun: "reads", kinds: ["reads"],
+  accepts: (it) => (it.read_files?.length ? null : "its read files were deleted") };
+
 const KIND_NAMES = { sequence: "a sequence", list: "a list", alignment: "an alignment", tree: "a tree", mapping: "a mapping",
                      blast: "BLAST results", primers: "primer results", comparison: "a comparison", graph: "an assembly graph", reads: "reads" };
 const sizeText = (it) => (it.length ? (it.length >= 10000 ? `${(it.length / 1000).toFixed(1)} kb` : `${it.length.toLocaleString()} bp`) : "");
@@ -42,21 +46,21 @@ function selectionFor(spec) {
 
 function toolState(name) {
   const operations = registeredToolsData?.operations.filter((o) => o.category === name) || [];
-  const firstSlot = operations.flatMap((o) => o.inputs)
-    .find((slot) => !["file_paths", "text", "accessions", "ncbi_search"].includes(slot.docType));
-  const slots = operations.length ? (firstSlot ? { [firstSlot.key]: inputSpec(firstSlot) } : null) : TOOL_INPUTS[name];
-  if (!slots) return { state: "ok" };
-  const [first] = Object.values(slots), spec = first;
-  const viewerSource = name === "blast" && (viewerQueries?.() || graphQueries?.());
-  if (viewerSource) return { state: "ok" };
-  const fit = selectionFor(spec).length, min = Math.max(1, spec.min || 1);
-  if (fit >= (name === "align" ? 1 : min)) return { state: "ok" };
-  if (!slotLeaves(spec).some((it) => !slotReason(spec, it))) {
+  // each operation's inputs from the library; reads can also come from disk, so they are never missing
+  const specs = operations.map((o) => o.inputs.map((slot) => slot.docType === "file_paths" ? { ...READS_INPUT, min: slot.min, optional: true }
+    : ["text", "accessions", "ncbi_search"].includes(slot.docType) ? null : inputSpec(slot)).filter(Boolean));
+  if (!specs.some((slots) => slots.length)) return { state: "ok" };
+  if (name === "blast" && (viewerQueries?.() || graphQueries?.())) return { state: "ok" };
+  // the selection fits any input of any operation (Map reads: a reference or reads; Align: also an alignment to add to)
+  if (specs.flat().some((spec) => selectionFor(spec).length >= (name === "align" ? 1 : Math.max(1, spec.min || 1)))) return { state: "ok" };
+  const spec = specs.flat()[0], min = Math.max(1, spec.min || 1);
+  const possible = specs.some((slots) => slots.every((s) => s.optional || slotLeaves(s).some((it) => !slotReason(s, it))));
+  if (!possible) {
     return { state: "off", reason: `no ${spec.noun}s in the library yet${name === "tree" ? ": create an alignment first" : ""}` };
   }
   const have = selected.length;
-  const why = have ? `the selection has no ${spec.noun} that fits` : `select ${min > 1 ? `at least ${min}` : /^[aeiou]/i.test(spec.noun) ? "an" : "a"} ${spec.noun}${min > 1 ? "s" : ""}, or choose in the dialog`;
-  return { state: "dim", reason: `${why} (choose in the dialog)` };
+  const why = have ? `the selection has no ${spec.noun} that fits` : `select ${min > 1 ? `at least ${min}` : /^[aeiou]/i.test(spec.noun) ? "an" : "a"} ${spec.noun}${min > 1 ? "s" : ""}`;
+  return { state: "dim", reason: `${why}, or choose in the dialog` };
 }
 
 let toolStateFrame = 0;
