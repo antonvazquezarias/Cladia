@@ -26,6 +26,10 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
+import io
+import tarfile
+import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -137,6 +141,31 @@ def registered(*, timeout=None):
     return {line.strip() for line in proc.stdout.splitlines() if line.strip()}
 
 
+def check_start():
+    """WSL can really run a Linux (listing them works even when it can't): Cladia's own
+    when there is one, else an almost empty one made and removed again (about 3 s)."""
+    if DISTRO in registered(timeout=30):
+        _checked(_host("true", timeout=120), "Starting Cladia's Linux")
+        return
+    trial = f"{DISTRO}-check"
+    with tempfile.TemporaryDirectory(prefix="cladia-wsl-check-", ignore_cleanup_errors=True) as folder:
+        archive = Path(folder) / "trial.tar"
+        with tarfile.open(archive, "w") as tar:
+            for name in ("bin", "etc", "usr", "root", "tmp", "dev", "proc", "sys"):
+                entry = tarfile.TarInfo(name)
+                entry.type, entry.mode = tarfile.DIRTYPE, 0o755
+                tar.addfile(entry)
+            users = b"root:x:0:0:root:/root:/bin/sh\n"
+            entry = tarfile.TarInfo("etc/passwd")
+            entry.size = len(users)
+            tar.addfile(entry, io.BytesIO(users))
+        try:
+            _checked(wsl("--import", trial, str(Path(folder) / "disk"), str(archive), "--version", "2", timeout=120),
+                     "Starting WSL")
+        finally:
+            wsl("--unregister", trial, timeout=60)
+
+
 def _legacy_info(name):
     """What an older SeqLab installation recorded about a distribution, or None."""
     if name == "SeqLab":
@@ -209,6 +238,15 @@ _WSL_SETUP_HELP = (
 )
 
 
+_VIRTUALIZATION_HELP = (
+    "Cladia's analysis tools can't start: virtualization is turned off in this PC. Turn it on in the PC's "
+    "BIOS/UEFI settings (it is called Intel VT-x, AMD-V or SVM Mode; IT support can do it), then try again."
+)
+
+_OFFLINE_HELP = ("Couldn't download Cladia's Linux tools: there is no connection to the server. "
+                 "Check the internet connection, then run the tool again.")
+
+
 _PODMAN_HELP = (
     "Cladia's analysis tools need Podman. Run Cladia's install.sh again, or install it "
     "with: sudo apt install podman"
@@ -217,6 +255,28 @@ _PODMAN_HELP = (
 
 class WslPrerequisiteError(RuntimeError):
     """Windows (or a Linux PC) is missing a component required to run the tools."""
+
+
+class VirtualizationOffError(WslPrerequisiteError):
+    """WSL is there, but the PC's firmware doesn't let it start."""
+
+
+# WSL answers but can't start its virtual machine: a Windows component is missing or waits for a
+# restart, or virtualization is off (Windows gives the same codes for all of them)
+_CANT_START = ("WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED", "WSL_E_VIRTUAL_MACHINE_PLATFORM_REQUIRED",
+               "HCS_E_HYPERV_NOT_INSTALLED", "HCS_E_SERVICE_NOT_AVAILABLE", "0x80370102", "0x80370114")
+
+
+def _virtualization_off():
+    """True when Windows says the firmware has virtualization off (False: on, or it can't tell)."""
+    query = ("(Get-CimInstance Win32_ComputerSystem).HypervisorPresent; "
+             "@(Get-CimInstance Win32_Processor)[0].VirtualizationFirmwareEnabled")
+    try:
+        proc = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", query], capture_output=True,
+                              text=True, errors="replace", timeout=30, creationflags=_NO_WINDOW)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return proc.stdout.split() == ["False", "False"]  # (with a hypervisor running, the second is always False)
 
 
 def _wsl_output(proc):
@@ -232,9 +292,12 @@ def _wsl_missing():
 def _checked(proc, action):
     if proc.returncode:
         detail = _wsl_output(proc)
-        if any(code in detail for code in ("WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED",
-                                          "WSL_E_VIRTUAL_MACHINE_PLATFORM_REQUIRED")) or _wsl_missing():
+        if _wsl_missing() or any(code in detail for code in _CANT_START):
+            if not _wsl_missing() and _virtualization_off():
+                raise VirtualizationOffError(f"{_VIRTUALIZATION_HELP}\n\n{action}: {detail[-2000:]}")
             raise WslPrerequisiteError(f"{_WSL_SETUP_HELP}\n\n{action}: {detail[-2000:]}")
+        if any(text in detail for text in ("Temporary failure resolving", "Could not resolve host")):
+            raise RuntimeError(f"{_OFFLINE_HELP}\n\n{action}: {detail[-2000:]}")
         raise RuntimeError(f"{action}: {detail[-2000:] or f'exit code {proc.returncode}'}")
     return proc
 
@@ -310,6 +373,16 @@ def _get(url, token, accept=None):
 
 
 def fetch_image(image, folder, report=lambda text, fraction: None):
+    """_fetch_image, saying so when the PC is offline."""
+    try:
+        return _fetch_image(image, folder, report)
+    except urllib.error.HTTPError:
+        raise  # (the server answered)
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+        raise RuntimeError(f"{_OFFLINE_HELP}\n\n{exc}") from exc
+
+
+def _fetch_image(image, folder, report):
     """Downloads an image's layers (linux/amd64) into folder: returns (layer files
     in order, the image's config). report(text, fraction) follows the download."""
     if "@" in image:  # pinned: name@sha256:...

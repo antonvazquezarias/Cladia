@@ -43,10 +43,16 @@ separate. Installing an optional tool needs an internet connection. The first
 tool run prepares the necessary environment. Your own WSL distributions are
 left alone. Uninstalling Cladia removes its managed Linux environments.
 
-### WSL optional component error
+### If the tools can't start
 
-If a job reports `WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED`, open PowerShell as
-administrator and run:
+Setup starts a small Linux to check that WSL really works, and its last page says so if it
+doesn't. Cladia still opens and shows your sequences; only its tools need WSL.
+
+**Virtualization is turned off.** Turn it on in the PC's BIOS/UEFI settings, where it is
+called Intel VT-x, AMD-V or SVM Mode (on a managed PC, ask IT support). Then run the tool again.
+
+**WSL isn't ready**, or a job reports `WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED`: open
+PowerShell as administrator and run:
 
 ```powershell
 wsl.exe --install --no-distribution
@@ -62,7 +68,7 @@ Download or clone this repository and open its folder.
 1. Double-click [setup.bat](../setup.bat). If there's no Python 3.11 or newer, it downloads
    Python 3.14.4 from python.org and installs it quietly for your user only (no
    administrator rights needed). Then it creates the Python environment, installs
-   packages, and checks that WSL can list Linux distributions.
+   packages, and checks that WSL can start a Linux.
    If the check fails it offers to install or repair WSL (Windows asks for permission; then
    restart the PC and run setup.bat again). If that fails, install the latest
    `.msi` from [Microsoft’s WSL releases](https://github.com/microsoft/WSL/releases). Running it again only does

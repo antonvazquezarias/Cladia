@@ -183,9 +183,32 @@ def start_server(port):
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started:
+        if not thread.is_alive():
+            raise RuntimeError(f"Cladia's local server couldn't start (port {port})")
         time.sleep(0.05)
     print(f"Cladia running at http://127.0.0.1:{port}/  (data folder: {config.DATA_DIR})")
     return thread
+
+
+def startup_failed(window=None):
+    """Cladia couldn't start: the error goes to the log, and to the window (or a message box
+    when there is none), instead of leaving "Starting Cladia…" or nothing at all."""
+    import html
+    import traceback
+    traceback.print_exc()
+    reason = str(sys.exc_info()[1]) or sys.exc_info()[0].__name__
+    log = config.APP_DIR / "cladia.log"
+    if window:
+        window.events.loaded.wait(30)  # the "Starting" page would load over this one
+        window.load_html(f"""<!doctype html><html><body style="margin:0; height:100vh; display:grid; place-items:center;
+          background:#f4f5f7; color:#333; font:15px 'Segoe UI', system-ui, sans-serif"><div style="max-width:560px; line-height:1.5">
+          <h2>Cladia couldn't start</h2><p style="overflow-wrap:anywhere">{html.escape(reason)}</p>
+          <p>Close this window and open Cladia again. If it happens again, run Cladia's installer again:
+          your sequences aren't touched.</p><p style="color:#687280; overflow-wrap:anywhere">Details: {html.escape(str(log))}</p></div></body></html>""")
+    elif os.name == "nt":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, f"Cladia couldn't start:\n{reason}\n\nRun Cladia's installer again: "
+                                         f"your sequences aren't touched.\n\nDetails: {log}", "Cladia", 0x10)
 
 
 def main():
@@ -263,7 +286,11 @@ def main():
     window.events.shown += lambda: follow_dpi(window)  # moved to a screen with other scaling: resized
 
     def load(window):  # runs once the window is up: Cladia loads behind the "Starting" page
-        start_server(port)
+        try:
+            start_server(port)
+        except BaseException:  # (uvicorn ends with SystemExit)
+            startup_failed(window)
+            return
         window.load_url(url + "?w=main")
         window.events.loaded.wait(60)
         bind(window)  # drag-and-drop belongs to the page: after Cladia's is there
@@ -285,4 +312,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        startup_failed()
+        sys.exit(1)

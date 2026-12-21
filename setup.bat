@@ -73,9 +73,14 @@ if errorlevel 1 (
 copy /y requirements.txt "%VENV%\requirements.installed" >nul
 
 :done
-rem 3. Check whether WSL can list distributions. Cladia creates its own on first use.
+rem 3. Check that WSL can start a Linux. Cladia creates its own on first use.
+rem Exit codes for the installer: 3010 restart Windows, 20 virtualization is off,
+rem 21 WSL isn't ready (Cladia itself is set up in all three), 1 setup failed.
+echo Checking that WSL can start...
 "%VENV%\Scripts\python.exe" -X utf8 -m cladia.wsl_setup
-if not errorlevel 1 goto ready
+set "WSL_CHECK_EXIT=%errorlevel%"
+if "%WSL_CHECK_EXIT%"=="0" goto ready
+if "%WSL_CHECK_EXIT%"=="3" goto virtualization
 echo.
 echo Cladia needs WSL ^(Windows Subsystem for Linux^) to run its tools ^(MAFFT, annotation, trees, mapping, BLAST^).
 if /i "%~1"=="installer" goto installwsl
@@ -89,14 +94,21 @@ if not "%WSL_INSTALL_EXIT%"=="0" "%SystemRoot%\System32\wsl.exe" --update
 "%VENV%\Scripts\python.exe" -X utf8 -m cladia.wsl_setup
 set "WSL_CHECK_EXIT=%errorlevel%"
 if "%WSL_CHECK_EXIT%"=="0" goto ready
+if "%WSL_CHECK_EXIT%"=="3" goto virtualization
 if "%WSL_CHECK_EXIT%"=="2" if "%WSL_INSTALL_EXIT%"=="0" goto restartwsl
 echo.
 echo WSL is not ready. In PowerShell as administrator, run:
 echo     wsl.exe --install --no-distribution
 echo Restart Windows and run setup.bat again.
-
 if /i not "%~1"=="installer" pause
-exit /b 1
+exit /b 21
+
+:virtualization
+echo.
+echo Virtualization is turned off in this PC, so WSL can't start. Turn it on in the
+echo BIOS/UEFI settings: Intel VT-x, AMD-V or SVM Mode. Then run setup.bat again.
+if /i not "%~1"=="installer" pause
+exit /b 20
 
 :restartwsl
 echo Restart Windows to finish setting up WSL before running Cladia's analysis tools.

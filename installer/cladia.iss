@@ -92,7 +92,8 @@ var
   ToolNumber, ToolCount, SkippedTools: Integer;
   CurrentTool: String;
   SetupLog: String;
-  WslNeedsRestart: Boolean;
+  WslNeedsRestart, SetupFailed: Boolean;
+  WslProblem: String;  // what to do before the tools can run ('': nothing)
 
 function CladiaIsRunning: Boolean;
 var
@@ -217,9 +218,9 @@ begin
   // The required application is not a downloaded optional tool.
   ToolCount := ToolCount - 1;
   if ToolCount <= 0 then Exit;
-  if WslNeedsRestart then
+  if SetupFailed or WslNeedsRestart or (WslProblem <> '') then
   begin
-    Log('Add selected optional tools in Settings > Tools after Windows restarts.');
+    Log('Add selected optional tools in Settings > Tools when WSL is ready.');
     Exit;
   end;
   ToolProgress.Show;
@@ -251,12 +252,22 @@ begin
         ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode, @SetupOutput) then
         RaiseException('Could not start application setup. Details: ' + SetupLog);
       WslNeedsRestart := ResultCode = 3010;
-      if (ResultCode <> 0) and not WslNeedsRestart then
-        RaiseException('Application setup failed. Run setup.bat to retry. Details: ' + SetupLog);
-    finally
-      ToolProgress.ProgressBar.Style := npbstNormal;
-      ToolProgress.Hide;
+      // (setup.bat's exit codes; Cladia opens without WSL, only its tools don't run)
+      if ResultCode = 20 then
+        WslProblem := 'virtualization is turned off in this PC. Turn it on in its BIOS/UEFI settings (Intel VT-x, AMD-V or SVM Mode; IT support can do it).'
+      else if ResultCode = 21 then
+        WslProblem := 'Windows Subsystem for Linux (WSL) is not ready. In PowerShell as administrator, run: wsl.exe --install --no-distribution. Then restart Windows.'
+      else if (ResultCode <> 0) and not WslNeedsRestart then
+        RaiseException('Python or its packages could not be installed.');
+    except
+      // The wizard goes on to its last page after an error here: that page says it failed
+      SetupFailed := True;
+      Log('Setup failed: ' + GetExceptionMessage);
+      SuppressibleMsgBox('Cladia could not be set up. ' + GetExceptionMessage + #13#10#13#10 +
+        'Check the internet connection and run this installer again.' + #13#10 + 'Details: ' + SetupLog, mbError, MB_OK, IDOK);
     end;
+    ToolProgress.ProgressBar.Style := npbstNormal;
+    ToolProgress.Hide;
     InstallSelectedTools;
     SetArrayLength(Lines, 1);
     Lines[0] := ExpandConstant('{src}');
@@ -279,8 +290,26 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if (CurPageID = wpFinished) and (SkippedTools > 0) then
-    WizardForm.FinishedLabel.Caption := 'Cladia is installed. Some optional tools were skipped. Add them later in Settings > Tools.';
+  if CurPageID <> wpFinished then Exit;
+  if SetupFailed then
+  begin
+    WizardForm.FinishedHeadingLabel.Caption := 'Cladia is not ready';
+    WizardForm.FinishedLabel.Caption := 'Python or its packages could not be installed, so Cladia will not open yet. ' +
+      'Check the internet connection and run this installer again.' + #13#10#13#10 + 'Details: ' + SetupLog;
+    WizardForm.RunList.Visible := False;
+    if WizardForm.RunList.Items.Count > 0 then WizardForm.RunList.Checked[0] := False;
+  end
+  else if WslProblem <> '' then
+  begin
+    WizardForm.FinishedHeadingLabel.Caption := 'One more step for the tools';
+    WizardForm.FinishedLabel.Caption := 'Cladia is installed and you can open sequences, but its tools (Align, Annotate, trees...) cannot run yet: ' +
+      WslProblem + #13#10#13#10 + 'Optional tools can be added later in Settings > Tools.';
+  end
+  else if SkippedTools > 0 then
+    WizardForm.FinishedLabel.Caption := 'Cladia is installed. Some optional tools were skipped. Add them later in Settings > Tools.'
+  else Exit;
+  WizardForm.FinishedLabel.AdjustHeight;
+  WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
 end;
 
 [Messages]

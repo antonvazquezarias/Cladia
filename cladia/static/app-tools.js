@@ -1158,7 +1158,8 @@ async function pollJobs() {
     if (job.kind === "blastdb" && $("settings-dialog").open && settingsTab.shown === "blastdbs") renderBlastDbs();
     if (job.status === "done") toast(job.warning || `Done: ${job.title}`, !!job.warning);
     if (job.status === "done" && job.kind === "graphblast") reloadGraphHits(job.outputs[0]?.id);
-    else if (job.status === "failed") toast(`Failed: ${job.title} (see its log)`, true);
+    else if (job.status === "failed") toast(/^(Cladia's analysis tools|Couldn't download)/.test(job.error || "")
+      ? job.error.split("\n")[0] : `Failed: ${job.title} (see its log)`, true);
   }
   // the first tool run on a PC sets up Cladia's Linux (execution.ensure_image's detail): say so, once
   if (!pollJobs.linuxNoted && jobs.some((j) => j.status === "running" && /^preparing Cladia's Linux/.test(j.progress?.detail || ""))) {

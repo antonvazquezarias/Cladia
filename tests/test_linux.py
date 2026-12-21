@@ -237,6 +237,45 @@ def test_wsl_setup_checks_distribution_listing_even_if_version_succeeds(monkeypa
     assert linux.registered() == set()
 
 
+def test_setup_starts_a_linux_for_real_and_says_why_it_cannot(monkeypatch, capsys):
+    calls, answer = [], {"--import": result()}
+    def wsl(command, *args, **kw):
+        calls.append((command, *args[:1]))
+        return answer.get(command, result())
+    monkeypatch.setattr(linux, "PODMAN", False)
+    monkeypatch.setattr(linux, "wsl", wsl)
+    monkeypatch.setattr(linux, "_wsl_missing", lambda: False)
+    assert wsl_setup.main() == 0
+    assert calls[-2:] == [("--import", "Cladia-check"), ("--unregister", "Cladia-check")]
+
+    answer["--import"] = result(1, out="Código de error: Wsl/Service/RegisterDistro/CreateVm/HCS/HCS_E_HYPERV_NOT_INSTALLED")
+    monkeypatch.setattr(linux, "_virtualization_off", lambda: True)
+    assert wsl_setup.main() == 3 and "BIOS/UEFI" in capsys.readouterr().out
+    assert calls[-1] == ("--unregister", "Cladia-check")
+    monkeypatch.setattr(linux, "_virtualization_off", lambda: False)  # a component missing, or a restart pending
+    assert wsl_setup.main() == 2 and "restart Windows" in capsys.readouterr().out
+    answer["--import"] = result(1, out="ERROR_DISK_FULL")
+    assert wsl_setup.main() == 1
+
+    answer["--list"] = result(out="Cladia\n")  # an update: Cladia's own Linux is started
+    assert wsl_setup.main() == 0 and calls[-1] == ("-d", "Cladia")
+
+
+def test_virtualization_is_off_only_when_windows_says_so(monkeypatch):
+    for out, off in (("False\nFalse\n", True), ("True\nFalse\n", False), ("False\nTrue\n", False), ("", False)):
+        monkeypatch.setattr(linux.subprocess, "run", lambda *a, **k: result(out=out))
+        assert linux._virtualization_off() is off
+
+
+def test_offline_first_run_says_so(tmp_path, monkeypatch):
+    from urllib.error import URLError
+    monkeypatch.setattr(linux.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(URLError("getaddrinfo failed")))
+    with pytest.raises(RuntimeError, match="Check the internet connection"):
+        linux.fetch_image("a/b", tmp_path)
+    with pytest.raises(RuntimeError, match="Check the internet connection"):
+        linux._checked(result(100, err="Temporary failure resolving 'deb.debian.org'"), "Installing tools")
+
+
 def test_wsl_listing_accepts_explicit_no_default_distro_error(monkeypatch):
     monkeypatch.setattr(linux, "wsl", lambda *a, **k: result(1, err="Wsl/WSL_E_DEFAULT_DISTRO_NOT_FOUND"))
     assert linux.registered() == set()
