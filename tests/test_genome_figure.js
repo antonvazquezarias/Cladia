@@ -1,7 +1,7 @@
 // Pure genome geometry, SVG and shared GC tests (no browser dependency).
 const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm");
 const sandbox = { window: {}, document: { createElement: () => ({ getContext: () => ({ measureText: t => ({ width: t.length * 3 }) }) }) } };
-for (const file of ["seqedit.js", "dotplot.js", "figure-genome.js", "figure-dotplot.js", "figure.js"])
+for (const file of ["seqedit.js", "dotplot.js", "figure-genome.js", "figure-dotplot.js", "figure-alignment.js", "figure.js"])
   vm.runInNewContext(fs.readFileSync(`cladia/static/${file}`, "utf8"), sandbox);
 const kind = sandbox.window.FigureEditor.kinds.genome;
 { // the dot plot figure: SVG paths of both colours, a page as wide as set

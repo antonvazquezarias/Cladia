@@ -26,6 +26,7 @@
   const IDENTITY_COLORS = { full: "#3fae49", part: "#a3a33a", low: "#d9534f" };  // 100 %, 30-99 %, <30 %
   const SELECTION = "rgba(47, 111, 94, 0.18)", SELECTION_EDGE = "#2f6f5e";
   const MATCH = "#e67e22";
+  const CUT = "#b0171f";    // restriction cuts
   const STOP = "#b0171f";  // an internal stop codon's mark
   const NAME_WIDTH = 150;   // names column (px), until dragged wider or narrower
   const LABEL_FIELDS = { name: "Name", organism: "Organism", description: "Description" };
@@ -208,6 +209,7 @@ function fitText(ctx, text, room) {
       this.scrollY = 0;  // px of the rows scrolled off the top
       this.selection = null;  // { c0, c1, r0, r1 }: columns and rows, inclusive
       this.matches = [];      // find results: { row, c0, c1 }
+      this.cutSites = [];     // restriction cuts of a single sequence: { at (bases before it), name }
       this.variantColumns = [];
       this.variantAt = new Map();
       this.variantBaseColumns = [];
@@ -289,6 +291,7 @@ function fitText(ctx, text, room) {
       this.selection = null;
       this.caret = null;
       this.matches = [];
+      this.cutSites = [];
       this.overview = null;
       this.scrollX = -EDGE;  // the first base after the margin
       this.scrollY = 0;
@@ -2266,6 +2269,7 @@ function fitText(ctx, text, room) {
       });
       if (this.compare) this.drawComparison(xOf);
       this.drawMatches(first, last, xOf);
+      this.drawCutSites(first, last, xOf);
       this.drawSelection(xOf);
       this.drawCaret(xOf);
       ctx.restore();
@@ -2598,6 +2602,31 @@ function fitText(ctx, text, room) {
         ctx.strokeRect(xOf(m.c0) + 0.5, y + 0.5, (m.c1 - m.c0 + 1) * this.charWidth - 1, ROW - 1);
       });
       ctx.lineWidth = 1;
+    }
+
+    // Restriction cuts: a line across the sequence, the enzyme named at the bottom
+    // where there is room (up to four lines of names)
+    drawCutSites(first, last, xOf) {
+      if (!this.cutSites.length) return;
+      const ctx = this.ctx, row = this.rows[0], top = this.rowsTop + row.top - this.scrollY, bottom = Math.min(this.rowsTop + this.rowsHeight, top + row.height + 66);
+      const taken = [-Infinity, -Infinity, -Infinity, -Infinity];
+      ctx.font = LABEL_FONT;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      for (const { at, name } of this.cutSites) {
+        if (at < first || at > last) continue;
+        const x = Math.round(xOf(at)) + 0.5, width = ctx.measureText(name).width + 8;
+        const line = taken.findIndex((end) => end <= x);
+        ctx.strokeStyle = CUT;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, line < 0 ? top + ROW : bottom - 4 - line * 14);
+        ctx.stroke();
+        if (line < 0) continue;
+        taken[line] = x + width;
+        ctx.fillStyle = CUT;
+        ctx.fillText(name, x + 3, bottom - 5 - line * 14);
+      }
     }
 
     drawSelection(xOf) {
@@ -2939,6 +2968,7 @@ function fitText(ctx, text, room) {
   SeqView.looksProtein = looksProtein;
   SeqView.LABEL_FIELDS = LABEL_FIELDS;
   SeqView.STOP = STOP;
+  SeqView.CUT = CUT;
   SeqView.IDENTITY_COLORS = IDENTITY_COLORS;
   SeqView.looks = { shade, inkFor, fitText, featureStyle, arrowPart, introns };
   window.SeqView = SeqView;

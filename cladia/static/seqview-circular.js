@@ -255,6 +255,7 @@
       }
       if (this.show.features) this.drawCircFeatures(g, range, r);
       this.drawCircMatches(g, range);
+      this.drawCircCuts(g, range);
       this.drawCircSelection(g);
       this.drawCircCaret(g);
       this.drawCircCentre(g);
@@ -619,6 +620,32 @@
         ctx.stroke();
       });
       ctx.lineWidth = 1;
+    },
+
+    // Restriction cuts: a line across the map, the enzyme named outside it where there is room
+    drawCircCuts(g, range) {
+      const ctx = this.ctx;
+      ctx.font = LABEL_FONT;
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = ctx.fillStyle = SeqView.CUT;
+      const names = [];
+      for (const { at, name } of this.cutSites) {
+        if (!this.inView(range, at, at)) continue;
+        const a = this.angleOf(at), [x0, y0] = this.pointAt(g, a, g.radius - 6), [x1, y1] = this.pointAt(g, a, g.outer + 8);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        const w = ctx.measureText(name).width, area = this.circArea();
+        let [x, y] = this.pointAt(g, a, g.outer + 14);
+        const right = x >= g.cx;
+        x = right ? Math.min(x, area.width - w - 4) : Math.max(x, w + 4);  // (not cut off at the edge)
+        const box = [right ? x : x - w, y - 7, right ? x + w : x, y + 7];
+        if (names.some((b) => box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3])) continue;
+        names.push(box);
+        ctx.textAlign = right ? "left" : "right";
+        ctx.fillText(name, x, y);
+      }
     },
 
     drawCircSelection(g) {

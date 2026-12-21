@@ -924,6 +924,11 @@ def add_output(source, name, kind=None, extra=None):
     return _register(target, kind, {"name": name, **(extra or {})})
 
 
+def add_alignment(records, name):
+    """Aligned records as a new alignment named `name`."""
+    return _add_alignment(records, name)
+
+
 def add_sequence(record, name):
     """A record as a new sequence item named `name` (its record named the same)."""
     record.name = re.sub(r"\s+", "_", name.strip()) or "sequence"
@@ -1023,23 +1028,23 @@ def save_alignment_variants(item, vcf_text, reference, expected_source_hash=None
 
 # ── Figures (the figure editor, figure.js) ──────────────────────────────
 # A figure is an item of its own (kind "figure", <name>.figure.json) that draws
-# another item: a nucleotide sequence (a genome map), a tree or a genome
-# comparison. It is drawn from that source each time, so edits to it show; only
+# another item: a nucleotide sequence (a genome map), an alignment, a tree or a
+# genome comparison. It is drawn from that source each time, so edits to it show; only
 # the editor's settings and the part shown are kept. A list's sequence is named
 # by its list and record name (member ids change when the list does).
 # History: each figure is its own owner (its id), like any item. Until 5 Nov 2026
 # a figure was a file beside its source (entry "figure"); migrate_sidecar_figures
 # turns those into figure items with their saved versions.
-# File: {"version": 1, "of": "genome" | "tree" | "comparison", "source": id,
+# File: {"version": 1, "of": "genome" | "tree" | "comparison" | "alignment" | "dotplot", "source": id,
 #        "source_record": name (list members), "part": null | {...}, "settings": {...}}
 
 def figure_kind(source):
     """What a figure of this item draws; ValueError when it can't have one."""
-    if source["kind"] in ("tree", "comparison"):
+    if source["kind"] in ("tree", "comparison", "alignment"):
         return source["kind"]
     if source["kind"] == "sequence" and not source.get("trace") and not item_is_protein(source):
         return "genome"
-    raise ValueError("Figures are of nucleotide sequences, trees and genome comparisons")
+    raise ValueError("Figures are of nucleotide sequences, alignments, trees and genome comparisons")
 
 
 def dotplot_source_ok(source):

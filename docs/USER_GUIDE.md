@@ -371,6 +371,26 @@ items keep their current names; use Rename to change an older suffixed name.
   them (back in the folder they were in; sequences deleted from a list come back
   beside it, as a sequence or a list of them) or *Delete for good*; *Empty the
   trash* deletes everything in it.
+
+### Genes and proteins from your sequences
+
+- **Extract genes…** (right-click on annotated sequences or a list) takes a gene out
+  of every sequence selected: choose the type (CDS, rRNA, tRNA, or *gene*, with its
+  introns), tick one or more genes, and each becomes a list with one record per
+  sequence, named as the sequence and keeping its organism. Then *Align* and *Build
+  tree*. The dialog says in how many of the sequences each gene is annotated. Names
+  match without regard to case, but *cox1* and *COI* are two genes: rename one in the
+  Annotations table to join them. CDSs come out with their exons joined and on
+  their own strand. Identical copies in a sequence (an inverted repeat's) are kept once,
+  different ones as `name`, `name_2`… *Save as proteins* translates the CDSs with each
+  sequence's genetic code.
+- **Translate to protein…** (right-click on DNA sequences, a list or an alignment) makes
+  protein items from the annotated CDSs or from whole sequences, in any of the six
+  reading frames. A codon **alignment** is translated three columns at a time, so
+  the protein rows stay aligned; a codon with only some gaps becomes X. The genetic
+  code is each sequence's own unless you choose one; the message at the end says which was used, and warns
+  when there are stop codons inside (usually a wrong frame or code).
+
 ## Figures
 
 - **Figures for papers** are items of their own, in the list's *Figures* section,
@@ -384,6 +404,12 @@ items keep their current names; use Rename to change an older suffixed name.
   of its bar goes back. Deleting an item asks whether to delete its figures too;
   kept, they say their source is missing until it is restored. Figures made before
   November 2026 were converted into figure items, with their saved versions.
+  **Alignment figures**: letters in blocks (coloured by base or amino acid, only the
+  differences, or shaded where conserved), with column numbers, a consensus and dots
+  for what is as in the first row; or, for long alignments, an *overview* with one bar per row
+  and its differences marked. Choose the columns, click a name to rewrite it or
+  leave its row out. With some rows or columns selected in the viewer, *New ▾ › New
+  figure of the selection* starts from them.
   The figure editor shows the page as it will be exported, and
   settings beside it: page width (84 mm for one
   journal column, 174 mm for two), height, font, font size and line width in
@@ -571,6 +597,12 @@ Only the tabs that apply to what is shown appear.
   its feature; rows with errors are red in the Annotations table. *Export for
   GenBank…* writes the `.tbl`, `.fsa` and, with a submitter, the `.sbt`; *Validate
   with NCBI* runs NCBI's table2asn on them as a job and shows its messages.
+- **Restriction** (one DNA sequence): where restriction enzymes cut it, saved or not:
+  80 common ones or all those sold (about 620, from REBASE), filtered by name or number
+  of cuts, *Never* included. Tick enzymes to mark them in the viewer and see the
+  fragments they leave when used together (a circular sequence is cut as a circle); click a
+  row to go to its next site. *After base* is the last base before the cut on the
+  strand shown. Methylation isn't considered; enzymes that cut only methylated DNA are left out.
 - **Identity** and **Variants** (alignments), **Dot plot** (DNA), **Properties**
   (one protein): described under *Viewer controls* and *Analysis tools*.
 

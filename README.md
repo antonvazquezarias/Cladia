@@ -14,7 +14,7 @@ figures in one application. Cladia runs on Windows 10 and 11, and on Linux
 - **Run analyses:** alignment with MAFFT, de novo annotation with MFannot, annotation
   from a reference, trees with IQ-TREE or FastTree, read mapping with minimap2,
   local or NCBI BLAST, primer design and in-silico PCR.
-- **Prepare figures:** edit tree, genome-map and genome-comparison figures;
+- **Prepare figures:** edit tree, alignment, genome-map and genome-comparison figures;
   export SVG, PDF, PNG or TIFF.
 - **Share work:** export a whole project as one ZIP file for a colleague.
 

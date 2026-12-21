@@ -772,5 +772,29 @@
     [
       "POST"
     ]
+  ],
+  [
+    "/api/genes",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/genes/extract",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/translate",
+    [
+      "POST"
+    ]
+  ],
+  [
+    "/api/restriction",
+    [
+      "POST"
+    ]
   ]
 ]

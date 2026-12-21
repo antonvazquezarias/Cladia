@@ -1084,10 +1084,10 @@ def test_genome_comparison(setup, monkeypatch):
     new = library.get_item(client.post(f"/api/comparison/{comp['id']}/extract", json={"block": 0}).json()["id"])
     assert [(r.id, str(r.seq)) for r in read_records(new["path"], "fasta")] == [("strainA", "ACG-TAC"), ("_R_strainB", "ACGAAC-")]
     assert new["sources"]["strainB"]["offset"] == 0 and new["sources"]["strainA"]["offset"] == 0
-    # its figure (not an alignment's)
+    # its figure, and the extracted alignment's
     figure = client.get(f"/api/figure/{comp['id']}").json()
     assert (figure["of"], figure["settings"]) == ("comparison", {})
-    assert client.get(f"/api/figure/{new['id']}").status_code == 400
+    assert client.get(f"/api/figure/{new['id']}").json()["of"] == "alignment"
     # a duplicate keeps its XMFA (blocks can be extracted from it)
     dup = client.post("/api/library/duplicate", json={"ids": [comp["id"]]}).json()["ids"][0]
     assert client.post(f"/api/comparison/{dup}/extract", json={"block": 0}).status_code == 200

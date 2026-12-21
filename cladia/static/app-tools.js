@@ -132,6 +132,7 @@ function figureSourceShown() {
   if (!$("treeview").classList.contains("inactive")) return treeShown?.item || null;
   if ($("seqview").classList.contains("inactive") || !seqShown || seqShown.graph || seqShown.mapping) return null;
   if (seqShown.comparison) return seqShown.items[0];
+  if (seqShown.mode === "alignment") return seqShown.alignment || null;
   const it = seqShown.mode === "single" && seqShown.items.length === 1 ? seqShown.items[0] : null;
   return it && it.kind === "sequence" && !it.trace && !it.protein ? it : null;
 }
@@ -184,6 +185,14 @@ function selectionPart(source) {
     const all = seqShown.comparison.genomes.map((g, i) => i);
     return { part: { genomes: rows }, settings: { hidden: all.filter((i) => !rows.includes(i)) },
              name: `${source.label} (${rows.length} genomes)`, what: `${rows.length} of the ${all.length} genomes` };
+  }
+  if (source.kind === "alignment") {  // columns, rows, or a block of both
+    if (!s || s.consensus) return { why: "select some columns or rows" };
+    const every = seqView.rows.map((r) => r.name), rows = seqView.selectedRows(s).map((i) => every[i]);
+    const from = s.c0 + 1, to = s.c1 + 1, columns = `columns ${from.toLocaleString()}–${to.toLocaleString()}`;
+    const what = rows.length === every.length ? columns : `${rows.length} row${rows.length === 1 ? "" : "s"}, ${columns}`;
+    return { part: { start: from, end: to, rows }, settings: { range: { from, to }, hidden: every.filter((n) => !rows.includes(n)) },
+             name: `${source.label} ${from}-${to}`, what };
   }
   if (!s || s.parts) return { why: "select a stretch of the sequence" };
   if (s.wraps) return { why: "a stretch across the origin can't be drawn yet" };
@@ -245,7 +254,9 @@ async function showFigure(it) {
   let drawn;
   try {
     drawn = data.of === "dotplot" ? await dotplotFigureSource(data)
-      : await api("GET", data.of === "tree" ? `/api/tree/${src}` : data.of === "genome" ? `/api/sequences/${src}` : `/api/comparison/${src}`);
+      : await api("GET", data.of === "tree" ? `/api/tree/${src}` : data.of === "genome" ? `/api/sequences/${src}`
+        : data.of === "alignment" ? `/api/alignment/${src}` : `/api/comparison/${src}`);
+    if (data.of === "alignment") drawn = { rows: drawn, protein: SeqView.looksProtein(drawn.slice(0, 5).map((r) => r.sequence).join("")) };
   } catch (e) {
     if (figureShown?.item.id !== it.id) return;
     figureEditor?.clear?.();
@@ -267,7 +278,7 @@ async function showFigure(it) {
   });
   figureShown.lookup = figureLookup();
   figureEditor.open({ of: data.of, settings: data.settings, title: "", itemId: data.id }, drawn);
-  const what = data.of === "tree" ? "tree" : data.of === "genome" ? "genome" : "genome comparison";
+  const what = data.of === "tree" ? "tree" : data.of === "comparison" ? "genome comparison" : data.of;
   setTitle(it.label, "", [], data.of === "dotplot" ? `Dot plot figure · sequences from ${data.source_label}` : `Figure of the ${what} ${data.source_label}`);
   renderFigureBack();
 }

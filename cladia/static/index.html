@@ -364,6 +364,19 @@
         <div id="variant-list" class="variant-list"></div>
         <div class="at-bar at-foot"><span id="variant-status" class="muted"></span><button type="button" id="variant-more" class="secondary" hidden>Show more</button><button type="button" id="variant-export" class="secondary">Export filtered VCF…</button></div>
       </div>
+      <!-- Restriction: where enzymes cut the sequence shown (app-enzymes.js) -->
+      <div id="enzymesview" class="side-pane" hidden>
+        <div class="at-bar">
+          <input autocomplete="off" id="rs-filter" type="search" placeholder="Enzyme">
+          <label class="muted">Cuts <select id="rs-cuts"><option value="any">Any number</option><option value="1">Once</option><option value="2">Twice</option><option value="few">1 to 3 times</option><option value="0">Never</option></select></label>
+          <label class="muted">Enzymes <select id="rs-set"><option value="common">Common ones</option><option value="all">All sold</option></select></label>
+        </div>
+        <div id="rs-table"><table><thead><tr><th></th><th>Enzyme</th><th title="^ marks the cut">Site</th><th title="What the cut leaves: a 5′ or 3′ overhang, or blunt ends">Ends</th><th>Cuts</th><th title="The base before each cut">After base</th></tr></thead><tbody id="rs-rows"></tbody></table></div>
+        <p id="rs-digest" hidden></p>
+        <div class="at-bar at-foot"><span id="rs-status" class="muted"></span>
+          <button type="button" id="rs-clear" class="secondary" title="Remove the marks from the viewer">Untick all</button>
+          <button type="button" id="rs-copy" class="secondary" title="The table as shown, tab-separated, to paste into Excel">Copy</button></div>
+      </div>
       <!-- Dot plot: two of the sequences shown, words in common (app-dotplot.js, dotplot.js) -->
       <div id="dotplotview" class="side-pane" hidden>
         <div class="at-bar dp-axes">
@@ -383,6 +396,7 @@
       <button type="button" data-sidetab="properties" title="Weight, pI, charge, composition and hydrophobicity of this protein">Properties</button>
       <button type="button" data-sidetab="variants" title="SNP calls attached to this alignment, as a list or a matrix">Variants</button>
       <button type="button" data-sidetab="checks" title="Problems that GenBank would reject or question">Checks</button>
+      <button type="button" data-sidetab="enzymes" title="Where restriction enzymes cut this sequence">Restriction</button>
       <button type="button" data-sidetab="metadata" title="Description, organism, accession, saved versions, provenance">Metadata</button>
     </nav>
     </div>
@@ -741,6 +755,41 @@
   </dialog>
 
   <!-- one text answer (askText in app.js): instead of the browser's prompt() -->
+  <dialog id="genes-dialog" class="tool-dialog">
+    <form autocomplete="off" method="dialog">
+      <h3>Extract genes</h3>
+      <p class="muted" id="genes-about"></p>
+      <div class="field-row" id="genes-choose">
+        <label>Type <select name="type"><option>CDS</option><option>rRNA</option><option>tRNA</option><option value="gene">gene (with its introns)</option></select></label>
+        <label>Find <input autocomplete="off" name="filter" type="search" placeholder="e.g. cox1"></label>
+      </div>
+      <div id="genes-list"></div>
+      <label class="check"><input type="checkbox" name="protein"> Save as proteins</label>
+      <p class="muted">Identical copies in a sequence are kept once; different ones get _2, _3…</p>
+      <p class="error" hidden></p>
+      <div class="actions">
+        <button type="button" id="genes-all" class="secondary">Tick all</button>
+        <button value="cancel" class="secondary" formnovalidate>Cancel</button>
+        <button value="run" id="genes-run">Extract</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="translate-dialog" class="tool-dialog">
+    <form autocomplete="off" method="dialog">
+      <h3>Translate to protein</h3>
+      <p class="muted" id="translate-about"></p>
+      <label>Translate <select name="what"><option value="cds">The annotated CDSs</option><option value="whole">The whole sequence</option></select></label>
+      <label>Reading frame <select name="frame"><option value="1">1 (from the first base)</option><option value="2">2 (from the second)</option><option value="3">3 (from the third)</option><option value="-1">−1 (the other strand)</option><option value="-2">−2</option><option value="-3">−3</option></select></label>
+      <label>Genetic code <select name="code"></select></label>
+      <p class="error" hidden></p>
+      <div class="actions">
+        <button value="cancel" class="secondary" formnovalidate>Cancel</button>
+        <button value="run">Translate</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="ask-dialog" class="tool-dialog">
     <form autocomplete="off" method="dialog">
       <h3 id="ask-title"></h3>
@@ -924,6 +973,7 @@
   <script src="dotplot.js"></script>
   <script src="figure-genome.js"></script>
   <script src="figure-dotplot.js"></script>
+  <script src="figure-alignment.js"></script>
   <script src="figure.js"></script>
   <script src="resultview.js"></script>
   <script src="matrix.js"></script>
@@ -934,10 +984,12 @@
   <script src="app-picker.js"></script>
   <script src="app-tool-registry.js"></script>
   <script src="app-destinations.js"></script>
+  <script src="app-genes.js"></script>
   <script src="variant-table.js"></script>
   <script src="variant-matrix.js"></script>
   <script src="protein-properties.js"></script>
   <script src="app-dotplot.js"></script>
+  <script src="app-enzymes.js"></script>
   <script src="app-reads.js"></script>
   <script src="app-panel.js"></script>
   <script src="app-projects.js"></script>

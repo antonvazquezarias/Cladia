@@ -385,7 +385,7 @@ function factsText(kind, f) {
     case "primers": return f.mode === "design" ? plural(f.pairs || 0, "pair") : plural(f.products || 0, "product");
     case "reads": return f.reads != null ? `${plural(f.reads, "read")} · ${lengthText(f.bases || 0)}` : "";
     case "variants": return f.sites != null ? plural(f.sites, "site") : "";
-    case "figure": return { tree: "tree", genome: "genome map", comparison: "comparison", dotplot: "dot plot" }[f.of] || "";
+    case "figure": return { tree: "tree", genome: "genome map", comparison: "comparison", dotplot: "dot plot", alignment: "alignment" }[f.of] || "";
   }
   return "";
 }
@@ -1299,6 +1299,10 @@ function openListMenu(e, it) {
     one?.trace && ["Trim ends by quality…", () => trimRead(one)],
     one?.kind === "mapping" && ["Consensus as new sequence", () => consensusAsSequence(one.id)],
     one?.kind === "reads" && one.read_files?.length && ["Delete the read files (keep the report)…", () => dropReadFiles(one)],
+    "-",  // new items made from them
+    nucleotideItems(chosen) && ["Extract genes…", () => openExtractGenes()],
+    (nucleotideItems(chosen) || (one?.kind === "alignment" && !(seqShown?.alignment?.id === one.id && seqView?.protein)))
+      && ["Translate to protein…", () => openTranslate()],
     "-",  // out of Cladia
     canExport(chosen) && ["Export…", openExport],
     one?.original && !one.parent && ["Export to original location…", () => writeBack(one), !one.original.format],

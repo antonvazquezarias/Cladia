@@ -1035,7 +1035,8 @@
 
   const KINDS = { tree: treeFigure, comparison: comparisonFigure,
     genome: window.makeGenomeFigure({ PT_PER_MM, FONTS, esc, num, clone, textWidth, markupRuns, speciesRuns, runsWidth }),
-    dotplot: window.makeDotplotFigure({ PT_PER_MM, FONTS, esc, num, textWidth, markupRuns, runsWidth }) };
+    dotplot: window.makeDotplotFigure({ PT_PER_MM, FONTS, esc, num, textWidth, markupRuns, runsWidth }),
+    alignment: window.makeAlignmentFigure({ PT_PER_MM, FONTS, esc, num, markupRuns, speciesRuns, runsWidth, runsSVG }) };
 
   // ── The editor ─────────────────────────────────────────────────────────
   class FigureEditor {

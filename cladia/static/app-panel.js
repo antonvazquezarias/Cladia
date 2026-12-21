@@ -16,6 +16,7 @@ const SIDE_TABS = {
   properties: { title: "Protein properties", pane: "propertiesview", available: () => proteinShown() },
   variants: { title: "Variants", pane: "variantview", available: () => variantsShown() },
   checks: { title: "Submission checks", pane: "checksview", available: () => annotationSources()?.some((s) => s.doc) || false },
+  enzymes: { title: "Restriction sites", pane: "enzymesview", available: () => enzymesShown() },
   metadata: { title: "Metadata", pane: "metadataview", available: () => shownIds.length === 1 && !itemById(shownIds[0])?.missing },
 };
 
@@ -62,6 +63,7 @@ function syncSidePanel() {
   else if (now === "checks") renderChecks();
   else if (now === "properties") renderProperties();
   else if (now === "dotplot") renderDotplot();
+  else if (now === "enzymes") renderEnzymes();
   if (now === "identity" || now === "variants") updateMatrixView();
   if (now !== "annotations") atCancelEdit();
   scheduleChecks();
@@ -455,6 +457,7 @@ function scheduleAnnotations() {
     if (sideTabNow() === "annotations" && !at.editing) renderAnnotations();
     if (sideTabNow() === "checks") renderChecks();
     if (sideTabNow() === "properties") scheduleProperties();  // an edit changes them
+    if (sideTabNow() === "enzymes") renderEnzymes();
     scheduleChecks();
   });
 }
