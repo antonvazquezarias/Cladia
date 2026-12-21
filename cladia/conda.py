@@ -120,6 +120,25 @@ def uninstall_script(engine_id):
     return f"for old in {ROOT}/envs/{engine_id}-*-{data_key()}; do [ -e \"$old\" ] && rm -rf \"$old\"; done; true\n"
 
 
+def ready(boot=True):
+    """The names of the finished environments in Cladia's Linux; None when it can't be asked.
+    boot=False doesn't start a stopped Linux: only an empty set (no Linux at all) or None."""
+    import subprocess
+    from . import execution, linux
+    if execution.container_command():
+        return None
+    try:
+        if linux.DISTRO not in linux.registered(timeout=15):
+            return set()
+        if not boot:
+            return None
+        proc = linux._host("sh", "-c", f'for f in {ROOT}/envs/*/.cladia-lock; do [ -e "$f" ] && echo "$f"; done; echo asked', timeout=60)
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return None
+    lines = proc.stdout.split()
+    return {line.split("/")[-2] for line in lines[:-1]} if proc.returncode == 0 and lines[-1:] == ["asked"] else None
+
+
 # ── For engines (through engine_api) ──
 
 def install(job, workdir, engine_id, version):

@@ -674,7 +674,9 @@ it needs an internet connection that once. *Manage…* on an installed tool offe
 **Uninstall** (its downloaded files go; results made with it stay). When a newer
 Cladia comes with a different version of a tool, its card says **Update…**: the
 tool isn't used until it is updated. The Windows installer can also queue them
-for the first start.
+for the first start. Uninstalling Cladia removes these tools (never your library):
+after installing Cladia again, install them again too. If a tool's files are missing,
+Settings → Tools says so and offers to install it.
 
 | Tool | What it adds | Downloaded |
 | --- | --- | --- |
@@ -887,9 +889,8 @@ genotype 0.
     and reverse primer of each ticked pair, named after the template, for ordering
     or a record. The Primers tool's **Test** tab loads a pair from a primer design
     (any of its pairs) or from those saved lists (*Load a pair from…*), then runs
-    the in-silico PCR against the sequences selected in the list. Primer design
-    needs the tools image 0.4
-    (Primer3 2.6.1).
+    the in-silico PCR against the sequences selected in the list. The design
+    uses Primer3 2.6.1.
   - *Map reads (minimap2)*: choose Illumina, Nanopore, PacBio HiFi or PacBio CLR.
     Long reads use their matching minimap2 preset and each file maps independently
     (FASTA or FASTQ, optionally gzipped). Minimap2 2.31 uses `map-ont` for noisy Nanopore reads and offers

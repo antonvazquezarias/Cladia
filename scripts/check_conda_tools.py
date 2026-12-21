@@ -47,6 +47,7 @@ def install(engine_id, choices=()):
     engine = build_registry().engines[engine_id]
     assert build_registry().available(engine), f"{engine_id} not available after install"
     assert env_exists(engine_id, engine["conda"]["version"]), f"{engine_id}: no environment"
+    assert tool_install.check_installed() == [] and build_registry().available(engine), f"{engine_id}: its files weren't recognised"
     print(f"installed {engine_id} in {time.time() - started:.0f} s")
     return engine
 

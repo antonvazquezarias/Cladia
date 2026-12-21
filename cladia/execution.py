@@ -116,6 +116,8 @@ def tool(job, image, args, workdir, mounts=None, entrypoint=None):
     code, out, err, cmd = run_container(image, args, workdir, name=f"cladia-{job['id']}", mounts=mounts,
                                         entrypoint=entrypoint)
     job["log"] += "$ " + " ".join(cmd) + "\n" + err
+    if code == 127 and args[0] == "env":  # an optional tool's program isn't there (conda.command)
+        raise RuntimeError(f"{args[2]} can't be found: its tool's files are missing. Open Settings › Tools and install it again.")
     if code != 0:
         raise RuntimeError(f"{args[0]} exited with code {code}:\n{err.strip()[-2000:]}")
     return out

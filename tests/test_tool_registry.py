@@ -427,3 +427,44 @@ def test_registered_sanger_dispatch(tmp_path, monkeypatch):
     response = client.post("/api/tool-registry/run", json=body)
     assert response.status_code == 200, response.text
     assert len(captured[-1][3]["samples"]) == 1
+
+
+def test_tools_whose_files_are_gone_are_offered_again(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cladia import conda, linux, tool_install, tool_registry
+    monkeypatch.setattr(config, "APP_DIR", tmp_path / ".cladia")
+    monkeypatch.setattr(config, "CONTAINER_CMD", "")
+    tool_registry.invalidate_registry()
+    installed = lambda: set(tool_registry.installed_engines())
+    def record():
+        for engine in ("clipkit", "muscle"):
+            tool_registry.save_installed_engine(engine, [], "lock")
+        tool_registry.invalidate_registry()
+    host = {"names": {"Cladia"}, "code": 0, "out": ""}
+    asked = []
+    monkeypatch.setattr(linux, "registered", lambda timeout=None: host["names"])
+    monkeypatch.setattr(linux, "_host", lambda *a, **k: asked.append(a) or SimpleNamespace(returncode=host["code"], stdout=host["out"]))
+
+    assert tool_install.check_installed() == [] and not asked  # nothing recorded: Linux isn't started
+    record()
+    # muscle is there in an older version (an update); clipkit's folder is another library's
+    host["out"] = f"{conda.ROOT}/envs/muscle-5.2-{conda.data_key()}/.cladia-lock\n{conda.ROOT}/envs/clipkit-2.14.0-other/.cladia-lock\nasked\n"
+    assert TestClient(app).post("/api/tool-engines/check").json() == {"gone": ["ClipKIT"]}
+    assert installed() == {"muscle"} and not build_registry().enginesFor("align.trim")
+
+    record()  # an answer that isn't one changes nothing
+    for host["code"], host["out"] in ((1, ""), (0, ""), (0, "half")):
+        assert tool_install.check_installed() == [] and installed() == {"clipkit", "muscle"}
+    # at startup a stopped Linux isn't started; one that is gone took every tool with it
+    asked.clear()
+    assert tool_install.check_installed(boot=False) == [] and not asked
+    host["names"] = {"Ubuntu"}
+    assert len(tool_install.check_installed(boot=False)) == 2 and not installed() and not asked
+
+
+def test_a_missing_tool_program_says_what_to_do(tmp_path, monkeypatch):
+    from cladia import conda
+    monkeypatch.setattr(owner_execution, "ensure_image", lambda *a: None)
+    monkeypatch.setattr(owner_execution, "run_container", lambda *a, **k: (127, "", "env: 'clipkit': No such file", ["env"]))
+    with pytest.raises(RuntimeError, match="clipkit can't be found.*Settings › Tools"):
+        owner_execution.tool({"id": "x", "log": ""}, "tools", conda.command("clipkit", "2.14.0", ["clipkit"]), tmp_path)

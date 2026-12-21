@@ -15,6 +15,26 @@ def _lock(engine):
     return lock_hash(engine["id"], engine["conda"]["version"])
 
 
+def check_installed(boot=True):
+    """Forgets the tools recorded as installed whose files are gone; their labels.
+    Uninstalling Cladia removes its Linux but keeps the library, with that record in it;
+    and a failed update leaves a tool half made. (boot: see conda.ready)"""
+    from . import conda
+    from .tool_registry import build_registry, forget_installed_engine, invalidate_registry
+    registry = build_registry()
+    recorded = [e for e in registry.engines.values() if e.get("conda") and e["id"] in registry.installed]
+    present = conda.ready(boot) if recorded else None
+    if present is None:
+        return []
+    key = conda.data_key()  # (any version: an older one is offered as an update)
+    gone = [e for e in recorded if not any(name.startswith(f"{e['id']}-") and name.endswith(f"-{key}") for name in present)]
+    for engine in gone:
+        forget_installed_engine(engine["id"])
+    if gone:
+        invalidate_registry()
+    return [e["label"] for e in gone]
+
+
 def install_engines(choices):
     """choices: [{id, choices}]. Also updates an installed tool (its choices again)."""
     from .tool_registry import build_registry, save_installed_engine, invalidate_registry
@@ -37,7 +57,11 @@ def install_engines(choices):
         job_progress.steps(job, *(e["label"] for e, _ in installs))
         for n, (engine, selected) in enumerate(installs):
             job_progress.step(job, n, None, "Installing")
-            engine["install"](job, workdir, selected)
+            try:
+                engine["install"](job, workdir, selected)
+            except Exception:
+                check_installed()  # an update removes the earlier version first
+                raise
             if job.get("cancel"):
                 raise RuntimeError("cancelled")
             previous = registry.installed.get(engine["id"], [])

@@ -35,6 +35,15 @@ def tool_engines():
     return [{**row, "storage": sizes[row["id"]]} for row in registry.installable(include_builtin=True)]
 
 
+@router.post("/api/tool-engines/check")
+def check_tool_engines():
+    """Settings › Tools: installed tools whose files are gone are offered to install again."""
+    from .tool_install import check_installed
+    if any(j["kind"] in ("tool-install", "tool-uninstall") and j["status"] in ("queued", "running") for j in jobs.JOBS.values()):
+        return {"gone": []}  # (half made until the job ends)
+    return {"gone": check_installed()}
+
+
 @router.get("/api/tool-engines/storage")
 def tool_engine_storage():
     """Measured footprints for the detail dialog, fetched on demand."""

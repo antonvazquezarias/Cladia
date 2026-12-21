@@ -654,6 +654,12 @@
     ]
   ],
   [
+    "/api/tool-engines/check",
+    [
+      "POST"
+    ]
+  ],
+  [
     "/api/tool-engines/install",
     [
       "POST"

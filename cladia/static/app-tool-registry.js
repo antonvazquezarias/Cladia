@@ -78,7 +78,7 @@ function toolStorageText(storage) {
   return storage.kind === "shared" ? `No additional tool files · uses ${storage.sharedWith || "another installed tool"}` : amount;
 }
 
-async function renderToolEngines() {
+async function renderToolEngines(check = true) {
   const host = $("tool-engines-list");
   if (!host.children.length) host.textContent = "Loading tools…";
   const error = $("tool-engines-error"); error.hidden = true;
@@ -111,10 +111,24 @@ async function renderToolEngines() {
       row.append(title, action); cards.append(row);
     }
     if (!sorted.length) host.textContent = "All tools are included with Cladia.";
+    if (check && catalog.some((engine) => engine.installed && !engine.builtin)) checkToolEngines();
   } catch (e) {
     host.textContent = "Could not load tools.";
     error.textContent = e.message; error.hidden = false;
   }
+}
+
+// Installed tools whose files are gone (Cladia's Linux was removed): said, and offered to install again
+async function checkToolEngines() {
+  let gone;
+  try { ({ gone } = await api("POST", "/api/tool-engines/check")); } catch (e) { return; }
+  if (!gone.length) return;
+  toolEnginesPromise = null;
+  registeredToolsPromise = null;
+  const note = $("tool-engines-error");
+  await Promise.all([renderToolEngines(false), renderRegisteredToolbar()]);
+  note.textContent = `The files of ${gone.join(" and ")} are missing: install ${gone.length > 1 ? "them" : "it"} again to use ${gone.length > 1 ? "them" : "it"}.`;
+  note.hidden = false;
 }
 
 async function openToolEngineDetails(engineId) {

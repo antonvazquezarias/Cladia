@@ -1,6 +1,6 @@
 """RAxML-NG: maximum-likelihood trees with bootstrap support.
 
-An optional tool: Settings â€º Tools â€º Install downloads RAxML-NG 2.0.4 from
+An optional tool: Settings › Tools › Install downloads RAxML-NG 2.0.4 from
 bioconda into its own environment (conda.py; lock: locks/raxml_ng-2.0.4.lock).
 With bootstrap replicates it runs --all (tree search, bootstrapping, supports
 on the best tree); without, --search.
@@ -43,7 +43,7 @@ def _version(job, workdir):
     text = api.run_container(job, api.tools_image(), api.conda_command(ENGINE, ["raxml-ng", "--version"]), workdir)
     found = re.search(r"RAxML-NG v\. (\S+)", text)
     if not found or found.group(1) != VERSION:
-        raise RuntimeError(f"Expected RAxML-NG {VERSION}, got {text.strip()[:80]!r}; reinstall it in Settings â€º Tools")
+        raise RuntimeError(f"Expected RAxML-NG {VERSION}, got {text.strip()[:80]!r}; reinstall it in Settings › Tools")
     api.record_tool(job, "RAxML-NG", VERSION, CITATIONS)
 
 

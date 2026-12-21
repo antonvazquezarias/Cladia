@@ -169,6 +169,7 @@ def start_server(port):
     from .server import app
 
     library.ensure_folders()
+    tool_install.check_installed(boot=False)  # Cladia's Linux may have gone with an uninstall
     tool_install.retire_plugins()  # plugin packages of older versions: their tools are built in now
     projects.recover_transfers()
     library.migrate_sidecar_figures()  # figures kept beside their source until 5 Nov 2026 become items
