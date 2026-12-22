@@ -54,6 +54,21 @@ def test_basic_tools_and_images_are_prepared_by_a_job(tmp_path, monkeypatch):
     assert installer_downloads.install("tools", [], messages.append) == 1 and "no connection" in messages
 
 
+def test_setup_can_read_any_log_through_its_pipe(tmp_path):
+    """As the installer runs it: a pipe in Windows' own encoding, which has no "─" (a job's log does)."""
+    import os
+    import subprocess
+    import sys
+    script = ("import sys; from cladia import installer_downloads, linux; "
+              "linux.ensure = lambda kind, log, report: log('── Łódź → ready ──\\n'); "
+              "sys.exit(installer_downloads.main(['tools']))")
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True,
+                          env={**os.environ, "CLADIA_DATA": str(tmp_path / "data"), "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+    out = done.stdout.decode("utf-8")
+    assert done.returncode == 0, out + done.stderr.decode("utf-8", "replace")
+    assert "── Łódź → ready ──" in out and "Ready to use." in out
+
+
 def test_tools_left_for_later_wait_until_wsl_starts(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from cladia import linux, tool_install

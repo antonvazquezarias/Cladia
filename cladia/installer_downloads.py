@@ -44,6 +44,8 @@ def install(engine, choices, output=print, report=None):
 
 
 def main(argv=None):
+    # Setup reads this through a pipe, where Windows' own encoding can't write all of a job's log
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--later", action="store_true")
     parser.add_argument("engine")

@@ -13,6 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.stdout.reconfigure(errors="replace")  # (a console that can't show a character still shows the rest)
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
