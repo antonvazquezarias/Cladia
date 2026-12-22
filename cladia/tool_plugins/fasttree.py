@@ -1,6 +1,5 @@
 """FastTree engine for the core tree operation."""
 import re
-from pathlib import Path
 from cladia import engine_api as api
 
 ENGINE = {
@@ -29,15 +28,7 @@ def _is_protein(records):
     return api.looks_protein("".join(str(r.seq) for r in records))
 
 def run_tree(job, workdir, item, program, output, model='auto', bootstrap=True, outgroup=None, threads='AUTO'):
-    records = api.read_records(Path(item['path']), api.file_format(item['path']))
-    used, renamed = (set(), {})
-    for record in records:
-        name = re.sub('[^A-Za-z0-9_.-]+', '_', record.id) or 'seq'
-        while name in used:
-            name += '_'
-        used.add(name)
-        renamed[record.id] = name
-        record.id, record.description = (name, '')
+    records, renamed = api.tree_rows(item)
     api.write_fasta(records, workdir / 'aln.fasta')
     protein = _is_protein(records)
     api.steps(job, *FASTTREE_STAGES)

@@ -155,9 +155,9 @@ def _bam_job(job, workdir, path, kind, sorted_, pairs, unmatched):
     if kind == "sam" or not sorted_:
         prepare.append(f"samtools sort -@ $ST -m $SM -o /data/sorted.bam /data/input.{kind} && mv /data/sorted.bam /data/input.bam")
     prepare.append("samtools index /data/input.bam")
-    (workdir / "prepare.sh").write_text("\n".join(prepare) + "\n", newline="\n")
-    (workdir / "count.awk").write_text(mapping.COUNT_AWK, newline="\n")
-    (workdir / "clips.awk").write_text(mapping.CLIP_AWK, newline="\n")
+    (workdir / "prepare.sh").write_text("\n".join(prepare) + "\n", encoding="utf-8", newline="\n")
+    (workdir / "count.awk").write_text(mapping.COUNT_AWK, encoding="utf-8", newline="\n")
+    (workdir / "clips.awk").write_text(mapping.CLIP_AWK, encoding="utf-8", newline="\n")
     _run(job, workdir, "prepare.sh")
     source = path.name
     for i, (item_id, ref) in enumerate(pairs, 1):
@@ -165,10 +165,10 @@ def _bam_job(job, workdir, path, kind, sorted_, pairs, unmatched):
         reference = library.get_item(item_id)
         record = library.records(reference)[0]
         seq, length = str(record.seq), len(record.seq)
-        (workdir / "ref.fasta").write_text(f">{ref}\n{seq}\n")
+        (workdir / "ref.fasta").write_text(f">{ref}\n{seq}\n", encoding="utf-8")
         for stale in ("ref.fasta.fai", "reads.tsv"):
             (workdir / stale).unlink(missing_ok=True)
-        (workdir / "one.sh").write_text(ref_script(ref, length, job.get("cores", 1)), newline="\n")
+        (workdir / "one.sh").write_text(ref_script(ref, length, job.get("cores", 1)), encoding="utf-8", newline="\n")
         _run(job, workdir, "one.sh")
         depth, _ = mapping.read_depth(workdir / "depth.txt", length)
         per_position, insertions = mapping.read_consensus(workdir / "consensus_ref.fa", workdir / "consensus_ins.fa", length)

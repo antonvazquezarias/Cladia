@@ -6,6 +6,7 @@ there once, one length, put back in the input order under its own name, and for
 an aligner the same residues as went in.
 """
 import re
+import unicodedata
 from pathlib import Path
 
 from Bio.Seq import Seq
@@ -67,11 +68,12 @@ def back(path, rows, keep_residues=None, program="The program"):
 
 def tree_rows(item, pattern=r"[^A-Za-z0-9_.-]+"):
     """An alignment's records under names tree programs accept (other characters
-    as _, made unique), and {row name: that name}, as IQ-TREE's jobs name them."""
+    as _, accents left out, made unique), and {row name: that name}, as IQ-TREE's jobs name them."""
     records = read_records(Path(item["path"]), "fasta")
     used, renamed = set(), {}
     for record in records:
-        name = re.sub(pattern, "_", record.id) or "seq"
+        plain = "".join(c for c in unicodedata.normalize("NFKD", record.id) if not unicodedata.combining(c))
+        name = re.sub(pattern, "_", plain) or "seq"
         while name in used:
             name += "_"
         used.add(name)

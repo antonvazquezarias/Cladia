@@ -40,18 +40,18 @@ def _line_up(job, workdir, records):
     each other one (doubled when circular), the best hit kept."""
     ref = str(records[0].seq)
     windows = sorted({max(0, min(len(ref) - LINE_UP_WINDOW, k * len(ref) // 8)) for k in range(8)})
-    (workdir / "windows.fasta").write_text("".join(f">{w}\n{ref[w:w + LINE_UP_WINDOW]}\n" for w in windows))
+    (workdir / "windows.fasta").write_text("".join(f">{w}\n{ref[w:w + LINE_UP_WINDOW]}\n" for w in windows), encoding="utf-8")
     commands = []
     for i, record in enumerate(records[1:], 1):
         doubled = record.annotations.get("topology") == "circular"
-        (workdir / f"line{i}.fasta").write_text(f">g\n{record.seq}{record.seq if doubled else ''}\n")
+        (workdir / f"line{i}.fasta").write_text(f">g\n{record.seq}{record.seq if doubled else ''}\n", encoding="utf-8")
         commands.append(shlex.join(["blastn", "-task", "blastn", "-query", "/data/windows.fasta", "-subject",
                                     f"/data/line{i}.fasta", "-dust", "no", "-evalue", "1e-10", "-max_hsps", "1",
                                     "-outfmt", "6 qseqid qstart sstart send bitscore", "-out", f"/data/line{i}.tsv"]))
     api.run_container(job, api.tools_image(), ["bash", "-c", " && ".join(commands)], workdir)
     turns = [(0, False)]
     for i, record in enumerate(records[1:], 1):
-        hits = [line.split("\t") for line in (workdir / f"line{i}.tsv").read_text().splitlines() if line.strip()]
+        hits = [line.split("\t") for line in (workdir / f"line{i}.tsv").read_text(encoding="utf-8").splitlines() if line.strip()]
         if not hits:
             job["log"] += f"{record.name}: not lined up (no match with the first genome)\n"
             turns.append((0, False))

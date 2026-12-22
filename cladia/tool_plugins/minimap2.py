@@ -85,19 +85,19 @@ def map_reads(job, workdir, reference, groups, output, min_depth=3, min_mapq=0, 
     job["progress"]["detail"] = ""
     # minimap2 / samtools progress, shown while it runs and saved with the log (_run)
     job["live_log"] = str(workdir / "run.log")
-    (workdir / "count.awk").write_text(api.MAPPING_COUNT_AWK, newline="\n")
-    (workdir / "clips.awk").write_text(api.MAPPING_CLIP_AWK, newline="\n")
+    (workdir / "count.awk").write_text(api.MAPPING_COUNT_AWK, encoding="utf-8", newline="\n")
+    (workdir / "clips.awk").write_text(api.MAPPING_CLIP_AWK, encoding="utf-8", newline="\n")
 
     added = {"left": "", "right": "", "rounds": 0}
     if extend_rounds and circular:
         job["log"] += "The reference is circular: its ends aren't extended.\n"
     elif extend_rounds:
         inside = _unpacked(job, workdir, groups, inside, folders)  # every round reads them all
-        (workdir / "ends.sh").write_text(api.mapping_ends_script(groups, inside, job.get("cores", 1), read_type=read_type), newline="\n")
+        (workdir / "ends.sh").write_text(api.mapping_ends_script(groups, inside, job.get("cores", 1), read_type=read_type), encoding="utf-8", newline="\n")
         for round_ in range(1, extend_rounds + 1):
             api.step(job, 0, (round_ - 1) / extend_rounds, f"round {round_} of at most {extend_rounds}")
             pieces = api.mapping_ends_reference(added["left"] + seq + added["right"])
-            (workdir / "ends.fasta").write_text("".join(f">{name}\n{bases}\n" for name, bases in pieces))
+            (workdir / "ends.fasta").write_text("".join(f">{name}\n{bases}\n" for name, bases in pieces), encoding="utf-8")
             _run_script(job, workdir, "ends.sh", folders)
             left, right = api.mapping_extend_ends(api.mapping_clipped_reads(workdir / "ends.sam"),
                                               {name: len(bases) for name, bases in pieces}, min_depth, min_agree)
@@ -110,9 +110,9 @@ def map_reads(job, workdir, reference, groups, output, min_depth=3, min_mapq=0, 
     length = len(seq)
 
     extend = (min(api.MAPPING_EXTEND, length) if read_type == "illumina" else length) if circular else 0
-    (workdir / "ref.fasta").write_text(f">ref\n{seq + seq[:extend]}\n")
+    (workdir / "ref.fasta").write_text(f">ref\n{seq + seq[:extend]}\n", encoding="utf-8")
     (workdir / "map.sh").write_text(api.mapping_script(groups, inside, length, min_depth, min_mapq, extend,
-                                                   job.get("cores", 1), read_type=read_type), newline="\n")
+                                                   job.get("cores", 1), read_type=read_type), encoding="utf-8", newline="\n")
     log = workdir / "run.log"
     api.watch_log(job, log, _watch_map, len(log.read_text(encoding="utf-8", errors="replace")) if log.exists() else 0)
     api.step(job, 1 if extending else 0)
@@ -206,7 +206,7 @@ def _unpacked(job, workdir, groups, inside, folders):
     lines += [f"gzip -dc {shlex.quote(inside[f])} > {plain[f]} &" for f in packed]
     lines.append("wait")  # (set -e doesn't see background jobs: each file is checked)
     lines += [f"test -s {plain[f]}" for f in packed]
-    (workdir / "unpack.sh").write_text("\n".join(lines) + "\n", newline="\n")
+    (workdir / "unpack.sh").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     started = time.time()
     _run_script(job, workdir, "unpack.sh", folders)
     job["log"] += f"Reads unpacked in {time.time() - started:.0f} s, into the job's volume (each round and the mapping read them)\n"

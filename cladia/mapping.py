@@ -274,7 +274,7 @@ def read_depth(path, length):
     """(Depth per position (0-based) with the extension folded back onto the start,
     the depth as mapped: the extension separate)."""
     raw = []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             parts = line.split("\t")
             if len(parts) >= 3:
@@ -299,7 +299,7 @@ def merge_origin(per_position, insertions, ext_positions, ext_insertions, raw, l
 
 
 def _fasta_text(path):
-    return "".join(line.strip() for line in open(path) if not line.startswith(">"))
+    return "".join(line.strip() for line in open(path, encoding="utf-8") if not line.startswith(">"))
 
 
 def read_consensus(ref_path, ins_path, length):
@@ -329,7 +329,7 @@ def read_counts(path, length, min_depth):
     where no reads), variable positions [{pos, depth, counts}]). Positions past
     the end (a circular reference's appended start) fold back onto the start."""
     counts = [[0] * 5 for _ in range(length)]  # A C G T deleted
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             parts = line.split()
             if len(parts) == 6:
@@ -352,7 +352,7 @@ def read_counts(path, length, min_depth):
 def read_clips(path, length):
     """clips.txt -> [[position (0-based), reads clipped there]] (folded as above)."""
     clips = {}
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             parts = line.split()
             if len(parts) == 3:
@@ -364,7 +364,7 @@ def read_clips(path, length):
 def read_stats(path):
     """The SN lines of samtools stats, as {name: number}."""
     stats = {}
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         parts = line.rstrip("\n").split("\t")
         if len(parts) >= 3:
             try:

@@ -151,8 +151,8 @@ def in_parallel(job, image, workdir, commands, labels):
     tasks.mkdir()
     logs.mkdir()
     for i, command in enumerate(commands):
-        (tasks / f"{i}.sh").write_text(command + "\n", newline="\n")
-    (workdir / "run.log").write_text("")
+        (tasks / f"{i}.sh").write_text(command + "\n", encoding="utf-8", newline="\n")
+    (workdir / "run.log").write_text("", encoding="utf-8")
     script = ("ls /data/tasks | sed 's/.sh$//' | xargs -P " + str(max(1, job.get("cores") or 1)) + " -I{} "
               "sh -c 'bash /data/tasks/{}.sh > /data/logs/{}.log 2>&1; echo \"finished {} $?\" >> /data/run.log'")
     job["progress"]["total"] = len(commands)
@@ -160,7 +160,7 @@ def in_parallel(job, image, workdir, commands, labels):
     tool(job, image, ["-c", script], workdir, entrypoint="bash")
     job.pop("live_log")  # (the commands' own logs go in below)
     job.pop("watch")
-    codes = {int(i): int(c) for i, c in re.findall(r"^finished (\d+) (\d+)", (workdir / "run.log").read_text(), re.M)}
+    codes = {int(i): int(c) for i, c in re.findall(r"^finished (\d+) (\d+)", (workdir / "run.log").read_text(encoding="utf-8"), re.M)}
     for i, label in enumerate(labels):
         text = (logs / f"{i}.log").read_text(encoding="utf-8", errors="replace") if (logs / f"{i}.log").exists() else ""
         if text.strip() or codes.get(i):

@@ -146,7 +146,7 @@ def install(job, workdir, engine_id, version):
     from . import execution
     text = lock_text(engine_id, version)
     (workdir / "tool.lock").write_text(text, encoding="utf-8", newline="\n")
-    (workdir / "conda-install.sh").write_text(install_script(engine_id, version, lock_hash(engine_id, version)), newline="\n")
+    (workdir / "conda-install.sh").write_text(install_script(engine_id, version, lock_hash(engine_id, version)), encoding="utf-8", newline="\n")
     job["log"] += f"Installing {engine_id} {version} from conda-forge / bioconda ({text.count('https://')} packages, exact versions)\n"
     execution.ensure_tools_image(job)
     execution.tool(job, config.TOOLS_IMAGE, ["bash", "/data/conda-install.sh"], workdir)
@@ -154,5 +154,5 @@ def install(job, workdir, engine_id, version):
 
 def uninstall(job, workdir, engine_id):
     from . import execution
-    (workdir / "conda-uninstall.sh").write_text(uninstall_script(engine_id), newline="\n")
+    (workdir / "conda-uninstall.sh").write_text(uninstall_script(engine_id), encoding="utf-8", newline="\n")
     execution.tool(job, config.TOOLS_IMAGE, ["bash", "/data/conda-uninstall.sh"], workdir)

@@ -16,10 +16,10 @@ if exist "%VENV%\Scripts\python.exe" (
 rem Python 3.11 or newer: the one the py launcher finds, else python.org's
 rem installer, run quietly for this user only (no administrator needed)
 set "PYVER=3.14.4"
+rem (PY is the command itself: a path read from its output breaks when the user name has accents)
 set "PY="
-for /f "delims=" %%i in ('py -3 -c "import sys; print(sys.executable)" 2^>nul') do set "PY=%%i"
-if defined PY "%PY%" -c "import sys; sys.exit(sys.version_info < (3, 11))" || set "PY="
-if not defined PY if exist "%LOCALAPPDATA%\Programs\Python\Python314\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
+py -3 -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>&1 && set "PY=py -3"
+if not defined PY if exist "%LOCALAPPDATA%\Programs\Python\Python314\python.exe" set PY="%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
 if defined PY goto venv
 
 echo Python 3.11 or newer was not found: installing Python %PYVER% from python.org...
@@ -39,11 +39,11 @@ if errorlevel 1 (
   exit /b 1
 )
 del "%INSTALLER%"
-set "PY=%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
+set PY="%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
 
 :venv
 echo Creating the Python environment in %VENV% with %PY% ...
-"%PY%" -m venv "%VENV%"
+%PY% -m venv "%VENV%"
 if errorlevel 1 (
   echo.
   echo Could not create the environment. Is Python installed from python.org?

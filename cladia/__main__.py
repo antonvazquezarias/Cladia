@@ -38,7 +38,7 @@ def take_instance(path=None, prefix="Cladia"):
         lock = Path(path or config.DATA_DIR) / ".cladia" / "instance.lock"
         try:
             lock.parent.mkdir(parents=True, exist_ok=True)
-            handle = open(lock, "a")
+            handle = open(lock, "a", encoding="utf-8")
         except OSError:
             return True  # couldn't check: don't stop Cladia for that
         try:

@@ -67,7 +67,7 @@ def run_annotation(job, workdir, items, reference, limit, into=None, replace=Fal
         existing = [(f["type"], -1 if f["strand"] == -1 else 1, api.transfer_spans(f.get("locations") or [f], n))
                     for f in data["features"]]
         features, report = api.transfer_transfer(ref, str(record.seq), record.annotations.get("topology") == "circular",
-                                             api.transfer_read_hits(hits.read_text()), lengths, limit, existing,
+                                             api.transfer_read_hits(hits.read_text(encoding="utf-8")), lengths, limit, existing,
                                              code=api.genetic_code(ref))
         job["log"] += (f"\n── {item['label']} ──\n" if len(items) > 1 else "") + "\n".join(report) + "\n"
         data["features"] += features

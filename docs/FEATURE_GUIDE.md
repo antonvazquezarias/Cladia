@@ -214,7 +214,8 @@ coverage with `node scripts/test_engine_ui.cjs` (Playwright/Chrome and
 `CLADIA_PYTHON`); it opens every available category and submits real MAFFT and
 ORF jobs. `test_project_ui.cjs` and `test_genome_figure_ui.cjs` check project
 transfer and viewer/export paths. All use private scratch libraries. Native
-scientific checks are `scripts/check_analysis_tools.py` and `check_long_reads.py`.
+scientific checks are `scripts/check_analysis_tools.py`, `check_long_reads.py` and
+`check_accents.py` (accents in every name and folder).
 
 
 ## Folder navigation and viewer identity
