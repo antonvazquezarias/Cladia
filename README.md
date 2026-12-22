@@ -28,8 +28,8 @@ Uninstalling keeps your library.
 
 The analysis tools run in Linux through WSL 2, which the installer sets up if your
 PC doesn't have it yet. That is the one step Windows asks permission for, and it may
-need a restart. Each tool is downloaded the first time you use it, so the first run
-of a tool takes longer.
+need a restart. Setup downloads the basic tools too, which takes a few minutes; larger
+ones you didn't tick are downloaded the first time you use them.
 
 The installer isn't code-signed yet, so Windows SmartScreen may warn about it:
 choose *More info › Run anyway*. See the

@@ -175,10 +175,7 @@ def start_server(port):
     library.migrate_sidecar_figures()  # figures kept beside their source until 5 Nov 2026 become items
     library.fix_primer_modes()  # old primer items: design or test, for the two list sections
     jobs.clean_job_folders()
-    try:
-        tool_install_request.submit_pending()
-    except Exception as exc:
-        print(f"Could not queue optional-tool installation: {exc}")
+    tool_install_request.submit_when_ready()  # what the installer left for later
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

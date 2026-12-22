@@ -3,8 +3,9 @@
 ;
 ; Per user, no administrator rights: the program in %LOCALAPPDATA%\Cladia\app,
 ; then setup.bat (Python and its packages in %LOCALAPPDATA%\Cladia\venv; WSL
-; checked, installed if missing: only that asks Windows for permission). Cladia's
-; own Linux is made the first time a tool runs (%LOCALAPPDATA%\Cladia\linux).
+; checked, installed if missing: only that asks Windows for permission), then Cladia's
+; own Linux with the basic tools (%LOCALAPPDATA%\Cladia\linux; a few minutes, once) and
+; the tools ticked. When WSL can't start yet they are noted for when Cladia opens.
 ; Updating = running a newer installer over it: the program files are replaced,
 ; the packages updated when requirements.txt changed. The app moves an older
 ; library into its new named folder on first launch, preserving its contents.
@@ -51,9 +52,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "desktopicon"; Description: "A shortcut on the desktop"; GroupDescription: "Shortcuts:"
 
 [Types]
-; Default installs no optional tools (they can be added later in Settings > Tools);
-; Custom lets you tick the ones to install now.
-Name: "default"; Description: "Default - Cladia and standard tools"
+; Custom lets you tick optional tools to install now (or later in Settings > Tools).
+Name: "default"; Description: "Default - Cladia and its usual tools"
 Name: "custom"; Description: "Custom: choose optional tools"; Flags: iscustom
 
 [Components]
@@ -92,7 +92,7 @@ var
   ToolNumber, ToolCount, SkippedTools: Integer;
   CurrentTool: String;
   SetupLog: String;
-  WslNeedsRestart, SetupFailed: Boolean;
+  WslNeedsRestart, SetupFailed, ToolsLater: Boolean;
   WslProblem: String;  // what to do before the tools can run ('': nothing)
 
 function CladiaIsRunning: Boolean;
@@ -184,18 +184,30 @@ begin
   ToolProgress.SetText(CurrentTool, 'Preparing download...');
   ToolProgress.SetProgress(ToolNumber * 1000, ToolCount * 1000);
   repeat
+    if ToolsLater then
+    begin
+      Exec(ExpandConstant('{localappdata}\Cladia\venv\Scripts\python.exe'), '-m cladia.installer_downloads --later ' + Arguments,
+        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Log('For when Cladia opens: ' + Arguments);
+      Break;
+    end;
     if not ExecAndLogOutput(ExpandConstant('{localappdata}\Cladia\venv\Scripts\python.exe'),
       '-u -m cladia.installer_downloads ' + Arguments, ExpandConstant('{app}'),
       SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode, @SetupOutput) then ResultCode := -1;
     if ResultCode = 0 then Break;
-    if WizardSilent then Answer := IDIGNORE
+    if WizardSilent then Answer := IDCANCEL
+    else if Arguments = 'tools' then Answer := SuppressibleMsgBox('The basic tools could not be prepared.' + #13#10 +
+      'Retry to try again, or Cancel to go on without them: Cladia will try again when you open it.' + #13#10 +
+      'Details: ' + SetupLog, mbError, MB_RETRYCANCEL, IDCANCEL)
     else Answer := SuppressibleMsgBox('Could not install ' + ToolLabel + '.' + #13#10 +
-      'Retry to try again, Ignore to skip this tool and install it later in Settings > Tools, or Abort to stop setup.' + #13#10 +
-      'Details: ' + SetupLog,
-      mbError, MB_ABORTRETRYIGNORE, IDIGNORE);
-    if Answer = IDABORT then RaiseException('Optional tool installation stopped.');
-    if Answer = IDIGNORE then
+      'Retry to try again, or Cancel to skip this tool.' + #13#10 + 'Details: ' + SetupLog, mbError, MB_RETRYCANCEL, IDCANCEL);
+    if Answer = IDCANCEL then
     begin
+      if Arguments = 'tools' then
+      begin
+        ToolsLater := True;  // the others need them: all wait
+        Continue;
+      end;
       SkippedTools := SkippedTools + 1;
       Break;
     end;
@@ -215,16 +227,12 @@ begin
   for I := 0 to WizardForm.ComponentsList.Items.Count - 1 do
     if WizardForm.ComponentsList.Checked[I] and
       (WizardForm.ComponentsList.ItemLevel[I] = 0) then ToolCount := ToolCount + 1;
-  // The required application is not a downloaded optional tool.
-  ToolCount := ToolCount - 1;
-  if ToolCount <= 0 then Exit;
-  if SetupFailed or WslNeedsRestart or (WslProblem <> '') then
-  begin
-    Log('Add selected optional tools in Settings > Tools when WSL is ready.');
-    Exit;
-  end;
+  // (the required row counts as the basic tools)
+  if SetupFailed then Exit;
+  ToolsLater := WslNeedsRestart or (WslProblem <> '');
   ToolProgress.Show;
   try
+    InstallOptionalTool('tools', 'Cladia''s Linux and basic tools (a few minutes, once)');
     #include AddBackslash(Stage) + "optional-tool-runs.iss"
   finally
     ToolProgress.Hide;
@@ -268,10 +276,10 @@ begin
     end;
     ToolProgress.ProgressBar.Style := npbstNormal;
     ToolProgress.Hide;
-    InstallSelectedTools;
     SetArrayLength(Lines, 1);
     Lines[0] := ExpandConstant('{src}');
     SaveStringsToUTF8File(ExpandConstant('{app}\UPDATES_FROM'), Lines, False);
+    InstallSelectedTools;
   end;
 end;
 
@@ -285,12 +293,12 @@ begin
   ToolProgress := CreateOutputProgressPage('Preparing Cladia',
     'Setup downloads dependencies and prepares your selected tools before finishing.');
   WizardForm.SelectComponentsLabel.Caption :=
-    'Choose Custom for extras, downloaded during setup. Sizes are estimates; Linux and caches need extra space.';
+    'The tools are downloaded during setup. Choose Custom for extras. Sizes are estimates; Linux and caches need extra space.';
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  if CurPageID <> wpFinished then Exit;
+  if (CurPageID <> wpFinished) or WslNeedsRestart then Exit;
   if SetupFailed then
   begin
     WizardForm.FinishedHeadingLabel.Caption := 'Cladia is not ready';
@@ -303,10 +311,13 @@ begin
   begin
     WizardForm.FinishedHeadingLabel.Caption := 'One more step for the tools';
     WizardForm.FinishedLabel.Caption := 'Cladia is installed and you can open sequences, but its tools (Align, Annotate, trees...) cannot run yet: ' +
-      WslProblem + #13#10#13#10 + 'Optional tools can be added later in Settings > Tools.';
+      WslProblem + #13#10#13#10 + 'Then open Cladia: it prepares its tools by itself.';
   end
+  else if ToolsLater then
+    WizardForm.FinishedLabel.Caption := 'Cladia is installed, but its tools could not be prepared (the internet connection?). ' +
+      'Cladia tries again when you open it; its Jobs list shows how far it is.' + #13#10#13#10 + 'Details: ' + SetupLog
   else if SkippedTools > 0 then
-    WizardForm.FinishedLabel.Caption := 'Cladia is installed. Some optional tools were skipped. Add them later in Settings > Tools.'
+    WizardForm.FinishedLabel.Caption := 'Cladia is installed. Some tools were skipped: they can be installed later, in Settings > Tools or when you first use them.'
   else Exit;
   WizardForm.FinishedLabel.AdjustHeight;
   WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
@@ -315,5 +326,5 @@ end;
 [Messages]
 ComponentsDiskSpaceMBLabel=Estimated selection: [mb] MB, excluding Python, Linux, caches and databases.
 ComponentsDiskSpaceGBLabel=Estimated selection: [gb] GB, excluding Python, Linux, caches and databases.
-FinishedLabel=Cladia is installed. The first time a tool runs (Align, Annotate, a tree...), Cladia prepares its own Linux: a few minutes, once. Your library is in %USERPROFILE%\Cladia.
-FinishedRestartLabel=Cladia is installed. Restart Windows before running analysis tools. If you selected optional tools, you can add them in Settings > Tools after restarting.%n%nWould you like to restart now?
+FinishedLabel=Cladia is installed and its tools are ready. Your library is in %USERPROFILE%\Cladia.
+FinishedRestartLabel=Cladia is installed. Its tools need Windows to restart first: then open Cladia and it prepares them by itself (a few minutes, once).%n%nWould you like to restart now?

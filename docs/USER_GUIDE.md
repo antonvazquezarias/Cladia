@@ -673,8 +673,8 @@ in its tool dialog; until then it isn't offered. Installing is a job (see Jobs);
 it needs an internet connection that once. *Manage…* on an installed tool offers
 **Uninstall** (its downloaded files go; results made with it stay). When a newer
 Cladia comes with a different version of a tool, its card says **Update…**: the
-tool isn't used until it is updated. The Windows installer can also queue them
-for the first start. Uninstalling Cladia removes these tools (never your library):
+tool isn't used until it is updated. The Windows installer can also install
+them. Uninstalling Cladia removes these tools (never your library):
 after installing Cladia again, install them again too. If a tool's files are missing,
 Settings → Tools says so and offers to install it.
 

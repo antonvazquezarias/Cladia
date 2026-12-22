@@ -9,21 +9,22 @@ The application and its library live on Windows.
 
 Download `Cladia-setup-<date>.exe` from the
 [latest release](https://github.com/antonvazquezarias/Cladia/releases/latest) and run it.
-Choose **Default** for Cladia and its standard tools, or **Custom** to select
-optional tools and GetOrganelle databases. Each optional tool shows its approximate
+Setup also prepares Cladia's own Linux with the basic tools (a few minutes, once), so they
+are ready the first time you use them. Choose **Default** for that, or **Custom** to also select
+MFannot (otherwise downloaded on first use), optional tools and GetOrganelle databases. Each optional tool shows its approximate
 installed size. Shared Linux files, package caches and databases require extra
 space; database sizes vary. Selected extras download during setup, with overall
 tool progress and live status in the installer. Downloads run without a console
 window. When a stage cannot report a percentage, an animated bar shows activity.
 Detailed setup output is saved in `%LOCALAPPDATA%\Cladia\setup.log`. If a tool
-fails, choose Retry or Ignore to skip it and add it later in **Settings → Tools**.
+fails, choose Retry, or Cancel to skip it and add it later in **Settings → Tools**.
 The installer
 sets up Cladia for your user only (no administrator rights, except for WSL if
 it is missing: Windows asks), downloads Python and
 its packages the first time (a console window shows it, a few minutes), and adds
 Cladia to the Start menu (and the desktop if you tick it). If WSL setup requires a
-restart, restart Windows before running analyses, then add any selected optional
-tools in **Settings → Tools**. To update, run a newer
+restart, or the basic tools can't be downloaded, Cladia prepares everything you selected by
+itself when you open it afterwards (see its Jobs list). To update, run a newer
 installer: your library and saved versions are preserved.
 Close Cladia and let its jobs finish before updating or uninstalling. Setup checks
 for Python processes using Cladia's environment before replacing files; if one is

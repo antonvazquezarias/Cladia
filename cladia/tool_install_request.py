@@ -1,6 +1,7 @@
-"""Record optional-tool choices from the Windows installer for the first app run."""
+"""What the Windows installer couldn't prepare (WSL needed a restart, or a download
+failed), noted for when Cladia opens."""
 import json
-import sys
+import threading
 
 from . import config
 
@@ -20,23 +21,37 @@ def add(engine, choice=None):
     path.write_text(json.dumps(selected, indent=2), encoding="utf-8")
 
 
+def submit_when_ready():
+    """At startup, behind the window: the noted tools' jobs once WSL can start. Until then the
+    note stays, without a word: the installer said what to do, and running a tool says it again."""
+    if not (config.APP_DIR / PENDING).exists():
+        return
+
+    def check():
+        from . import linux
+        try:
+            linux.check_start()
+            submit_pending()
+        except Exception as exc:
+            print(f"The tools noted by the installer wait: {exc}")
+    threading.Thread(target=check, daemon=True).start()
+
+
 def submit_pending():
-    """The installer's choices as one install job (tools this Cladia no longer has are skipped)."""
+    """The installer's choices as jobs, Cladia's Linux first (tools this Cladia no longer has
+    are skipped); the last one."""
     path = config.APP_DIR / PENDING
     if not path.exists():
         return None
-    from .tool_install import install_engines
+    from .tool_install import install_engines, is_prepared, prepare
     from .tool_registry import build_registry
     selected = json.loads(path.read_text(encoding="utf-8"))
     known = build_registry().engines
     chosen = [{"id": engine, "choices": choices} for engine, choices in selected.items()
               if known.get(engine, {}).get("optional")]
-    job = install_engines(chosen) if chosen else None
+    kinds = [engine for engine in selected if is_prepared(engine)]
+    job = prepare(kinds) if kinds else None
+    job = install_engines(chosen) if chosen else job
     path.unlink()
     return job
 
-
-if __name__ == "__main__":
-    if len(sys.argv) not in {2, 3}:
-        raise SystemExit("Usage: python -m cladia.tool_install_request ENGINE [PACKAGE]")
-    add(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None)

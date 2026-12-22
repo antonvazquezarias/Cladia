@@ -26,6 +26,54 @@ def test_setup_waits_for_tool_and_reports_outcome(monkeypatch, status, expected)
     assert ('Ready to use.' in messages) == (status == 'done')
 
 
+def test_installer_offers_engine_images_and_ticks_the_default_ones():
+    rows = [{"id": "a", "label": "Aaa", "choices": [], "default": True, "estimateBytes": 1_600_000_000},
+            {"id": "b", "label": "Bbb", "choices": []}]
+    tasks, runs = render(rows)
+    assert 'Name: "tool_a"; Description: "Aaa (about 1.6 GB)"; Types: default custom; ' in tasks
+    assert 'Name: "tool_b"; Description: "Bbb (size unavailable)"; Types: custom' in tasks
+    offered = build_registry(installed={}).installer()
+    mfannot = next(row for row in offered if row["id"] == "mfannot")
+    assert mfannot["default"] is False and {"clipkit", "getorganelle"} <= {row["id"] for row in offered}
+
+
+def test_basic_tools_and_images_are_prepared_by_a_job(tmp_path, monkeypatch):
+    from cladia import installer_downloads, linux
+    monkeypatch.setattr(config, "APP_DIR", tmp_path / ".cladia")
+    made, messages = [], []
+
+    def ensure(kind, log, report):
+        made.append(kind)
+        log("made\n")
+        report("unpacking", 0.5)
+    monkeypatch.setattr(linux, "ensure", ensure)
+    assert installer_downloads.install("tools", [], messages.append) == 0
+    assert installer_downloads.install("mfannot", [], messages.append) == 0
+    assert made == ["tools", "mfannot"] and messages[-1] == "Ready to use."
+    monkeypatch.setattr(linux, "ensure", lambda *a: (_ for _ in ()).throw(RuntimeError("no connection")))
+    assert installer_downloads.install("tools", [], messages.append) == 1 and "no connection" in messages
+
+
+def test_tools_left_for_later_wait_until_wsl_starts(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from cladia import linux, tool_install
+    monkeypatch.setattr(config, "APP_DIR", tmp_path / ".cladia")
+    monkeypatch.setattr(tool_install_request.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    submitted = []
+    monkeypatch.setattr(tool_install, "prepare", lambda kinds: submitted.append(kinds) or {"id": "a"})
+    monkeypatch.setattr(tool_install, "install_engines", lambda chosen: submitted.append(chosen) or {"id": "b"})
+    monkeypatch.setattr(linux, "check_start", lambda: (_ for _ in ()).throw(linux.WslPrerequisiteError("restart")))
+    tool_install_request.submit_when_ready()  # nothing noted
+    for engine in ("tools", "mfannot", "clipkit"):
+        tool_install_request.add(engine)
+    tool_install_request.submit_when_ready()
+    note = config.APP_DIR / tool_install_request.PENDING
+    assert not submitted and note.exists()
+    monkeypatch.setattr(linux, "check_start", lambda: None)
+    tool_install_request.submit_when_ready()
+    assert submitted == [["tools", "mfannot"], [{"id": "clipkit", "choices": []}]] and not note.exists()
+
+
 def test_installer_tasks_follow_the_optional_engines():
     tasks, runs = render(build_registry(installed={}).installable())
     for tool in ("getorganelle", "clustal_omega", "krait"):

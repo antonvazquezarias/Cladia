@@ -1,7 +1,7 @@
 """Generate Inno Setup components and installation code from engine metadata.
 
-The installer offers two types: Default (no optional tools) and Custom, where the
-user ticks tools (and a tool's packages, e.g. GetOrganelle's databases)."""
+The installer offers two types: Default (the basic tools, and any engine that asks to be
+installed by default) and Custom, where the user ticks tools (and a tool's packages, e.g. GetOrganelle's databases)."""
 import re
 
 
@@ -16,7 +16,7 @@ def _label(value):
 
 
 def render(catalog):
-    components = ['Name: "core"; Description: "Cladia application (required)"; Types: default custom; Flags: fixed']
+    components = ['Name: "core"; Description: "Cladia and its basic tools (required)"; Types: default custom; Flags: fixed']
     runs = []
     for engine in catalog:
         engine_id = _identifier(engine["id"])
@@ -28,7 +28,8 @@ def render(catalog):
         # These tools download later, so Inno cannot infer their footprint from
         # [Files]. Charge each environment once, on its parent component.
         disk_space = f'; ExtraDiskSpaceRequired: {estimate}' if estimate else ''
-        components.append(f'Name: "tool_{engine_id}"; Description: "{_label(description)}"; Types: custom{disk_space}')
+        components.append(f'Name: "tool_{engine_id}"; Description: "{_label(description)}"; '
+                          f'Types: {"default custom" if engine.get("default") else "custom"}{disk_space}')
         for index, choice in enumerate(choices):
             choice_id = _identifier(choice["value"])
             components.append(f'Name: "tool_{engine_id}\\{choice_id}"; '

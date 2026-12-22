@@ -72,6 +72,37 @@ def install_engines(choices):
                        install_job, resources=("download", 0))
 
 
+def prepare(kinds):
+    """A job making Cladia's Linux ready before a tool needs it: "tools" (the basic tools) or
+    an engine whose tool comes as an image. What is there already is only checked."""
+    from . import linux
+    from .tool_registry import build_registry
+    engines = build_registry().engines
+    labels = ["Basic tools" if kind == "tools" else engines[kind]["label"] for kind in kinds]
+
+    def prepare_job(job, workdir):
+        job_progress.steps(job, *labels)
+
+        def log(text):
+            job["log"] += text
+        for n, kind in enumerate(kinds):
+            job_progress.step(job, n, None, "Preparing")
+
+            def report(text, fraction):
+                if job.get("cancel"):
+                    raise RuntimeError("cancelled")
+                job["progress"].update(detail=text, fraction=fraction)
+            linux.ensure(kind, log, report)
+            job_progress.step(job, n, 1, "Ready")
+    return jobs.submit("tool-install", "Prepare Cladia's tools: " + ", ".join(labels), prepare_job, resources=("download", 0))
+
+
+def is_prepared(kind):
+    """The names prepare takes: "tools", or an engine with an image."""
+    from . import linux
+    return linux._known(kind)
+
+
 def uninstall_engine(engine_id):
     """A job removing an installed optional tool (its downloaded files); results made with it stay."""
     from .tool_registry import build_registry, forget_installed_engine, invalidate_registry

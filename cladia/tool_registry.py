@@ -151,6 +151,15 @@ class Registry:
                  "outdated": self.outdated(e)}
                 for e in self.engines.values() if include_builtin or e.get("optional")]
 
+    def installer(self):
+        """What the Windows installer offers besides the basic tools: the optional ones, and the
+        engines with an image of their own (else downloaded on first use; ENGINE["installByDefault"]:
+        ticked from the start)."""
+        images = [{"id": e["id"], "label": e["label"], "choices": [], "default": e.get("installByDefault", False),
+                   "estimateBytes": e.get("storage", {}).get("estimateBytes")}
+                  for e in self.engines.values() if e.get("image")]
+        return sorted(images, key=lambda e: (not e["default"], e["label"])) + self.installable()
+
     def outdated(self, engine):
         """An installed conda tool whose lock file is not the one this Cladia ships (an app update changed it)."""
         if not engine.get("conda") or not self.available(engine):

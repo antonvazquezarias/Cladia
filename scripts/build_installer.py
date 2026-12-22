@@ -107,7 +107,7 @@ if LINUX:
 
 catalog = subprocess.run([sys.executable, "-c",
                           "import json; from cladia.tool_registry import build_registry; "
-                          "print(json.dumps(build_registry(installed={}).installable()))"],
+                          "print(json.dumps(build_registry(installed={}).installer()))"],
                          cwd=STAGE, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
                          capture_output=True, text=True, check=True)
 tasks, runs = render_optional_tools(json.loads(catalog.stdout))

@@ -1,4 +1,6 @@
-"""Run a selected optional tool to completion before Windows setup finishes."""
+"""Prepare one tool to completion before Windows setup finishes: "tools" (Cladia's Linux with
+the basic tools), an engine with an image of its own, or an optional tool with its choices.
+--later: noted instead, for when Cladia opens (WSL can't start yet)."""
 import argparse
 import sys
 import time
@@ -7,9 +9,10 @@ from . import config
 
 
 def install(engine, choices, output=print, report=None):
-    from .tool_install import install_engines
+    from . import tool_install
     from .job_progress import current_progress
-    job = install_engines([{"id": engine, "choices": choices}])
+    job = tool_install.prepare([engine]) if tool_install.is_prepared(engine) else \
+        tool_install.install_engines([{"id": engine, "choices": choices}])
     started = time.monotonic()
     offset, previous = 0, None
     while True:
@@ -42,6 +45,7 @@ def install(engine, choices, output=print, report=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--later", action="store_true")
     parser.add_argument("engine")
     parser.add_argument("choices", nargs="*")
     args = parser.parse_args(argv)
@@ -55,6 +59,11 @@ def main(argv=None):
     if config.DATA_DIR != original and not take_instance():
         print("Close Cladia and retry installing this tool.", flush=True)
         return 1
+    if args.later:
+        from . import tool_install_request
+        for choice in args.choices or [None]:
+            tool_install_request.add(args.engine, choice)
+        return 0
     try:
         return install(args.engine, args.choices, output=lambda text: print(text, flush=True),
                        report=lambda amount, detail: print(f'CLADIA_PROGRESS:{amount}|{detail}', flush=True))
